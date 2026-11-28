@@ -438,6 +438,12 @@ class WritingAndCheckingTheMockups(unittest.TestCase):
     def setUp(self):
         self.gen = load_script()
 
+    def test_given_each_theme_when_its_folder_is_chosen_then_it_is_a_sub_folder_named_after_it(self):
+        # [TASK-APP-080, RQ-APP-112, DEC-APP-050]
+        self.assertEqual(self.gen.default_out(tokens(), None), self.gen.DEFAULT_OUT / "dark")
+        self.assertEqual(self.gen.default_out(tokens(), "dark"), self.gen.DEFAULT_OUT / "dark")
+        self.assertEqual(self.gen.default_out(tokens(), "light"), self.gen.DEFAULT_OUT / "light")
+
     def test_given_the_light_theme_when_generated_and_checked_then_its_mockups_are_written_and_kept_in_step(self):
         # [TASK-APP-070, RQ-APP-112]
         with tempfile.TemporaryDirectory() as folder:

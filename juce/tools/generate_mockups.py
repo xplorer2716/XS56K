@@ -4,12 +4,12 @@
 Reads `juce/app/design/tokens.json` (through generate_design.py's resolver), the editor layouts (`juce/app/design/layouts/*.json`, and the
 example layouts of `juce/app/design/examples/*.json`, which say they are examples), the screens (`juce/app/design/screens/*.json`) and the
 font files (`juce/app/resources/fonts/Inter-{Regular,Medium}.woff2`), and writes one self-contained SVG per screen and state into
-`documents/mockups/<screen>-<state>.svg`. Every colour, size, spacing, radius, stroke and font comes from the tokens; the screens give content
+`documents/mockups/<theme>/<screen>-<state>.svg`. Every colour, size, spacing, radius, stroke and font comes from the tokens; the screens give content
 and example values only. `--check` writes nothing and fails, naming the files, when a committed mockup is behind its sources. Python 3
 standard library only; never run during the build.
 
 Usage: python3 juce/tools/generate_mockups.py [--check] [--screens DIR] [--layouts DIR ...] [--shapes DIR]
-       [--fonts DIR] [--out DIR] [--tokens PATH]
+       [--fonts DIR] [--out DIR] [--tokens PATH] [--theme NAME]
 
 [TASK-APP-008, RQ-APP-074, RQ-APP-075, RQ-APP-076, RQ-APP-077, ADR-APP-003 (DEC-APP-017 to DEC-APP-021),
 RQ-APP-096, ADR-APP-004 (DEC-APP-032), TASK-APP-051]
@@ -710,9 +710,9 @@ def build_outputs(screens, layouts, data, fonts, shapes=None, theme=None):
 
 
 def default_out(data, theme):
-    """Where a theme's mockups go: `documents/mockups/` for the first theme, a sub-folder named after any other. [RQ-APP-112, DEC-APP-050]"""
-    first = DESIGN_MODULE.themes_of(data)[0]
-    return DEFAULT_OUT if theme in (None, first) else DEFAULT_OUT / theme
+    """Where a theme's mockups go: a sub-folder of `documents/mockups/` named after it, the first theme's by default. [RQ-APP-112,
+    DEC-APP-050, TASK-APP-080]"""
+    return DEFAULT_OUT / (theme or DESIGN_MODULE.themes_of(data)[0])
 
 
 def read_json_folder(folder):
@@ -740,8 +740,7 @@ def main(argv=None):
     parser.add_argument("--layouts", action="append", help="a folder of layouts; may be given several times")
     parser.add_argument("--shapes", default=str(DEFAULT_SHAPES), help="a folder of shape sets a choice may draw")
     parser.add_argument("--fonts", default=str(DEFAULT_FONTS))
-    parser.add_argument("--out", help="the folder of the mockups; by default documents/mockups/, or documents/mockups/<theme>/ for a "
-                                          "theme other than the first")
+    parser.add_argument("--out", help="the folder of the mockups; by default documents/mockups/<theme>/")
     parser.add_argument("--theme", help="the theme to draw; by default the token file's first")
     arguments = parser.parse_args(argv)
     try:

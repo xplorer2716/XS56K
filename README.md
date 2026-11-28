@@ -89,10 +89,10 @@ disk until it was switched off and on, so it needs its own option, `--allow-disk
 
 ## The editor (`juce/app`)
 
-[![The editor's main window, connected: the sampler's disks at the top left, the memory view under it, the edit panel on the right](documents/mockups/main-window-connected.svg)](documents/mockups/main-window-connected.svg)
+[![The editor's main window, connected: the sampler's disks at the top left, the memory view under it, the edit panel on the right](documents/mockups/dark/main-window-connected.svg)](documents/mockups/dark/main-window-connected.svg)
 
-*A mockup drawn from the design system (`documents/mockups/`); the sample editor ([mockup](documents/mockups/sample-editor-connected.svg)) and
-the program editor's Envelopes tab ([mockup](documents/mockups/envelopes-editor-connected.svg)) are built.*
+*A mockup drawn from the design system (`documents/mockups/dark/`, the light theme in `documents/mockups/light/`); the sample editor ([mockup](documents/mockups/dark/sample-editor-connected.svg)) and
+the program editor's Envelopes tab ([mockup](documents/mockups/dark/envelopes-editor-connected.svg)) are built.*
 
 `XS56K`, built with `-DBUILD_APP=ON`, connects to the sampler through the ports chosen in **MIDI > MIDI setup…** (**Sampler > Connect**).
 The browser shows the sampler's own disks: a double click opens or folds a folder, the context menu (right click, or Shift+F10) loads,

@@ -59,7 +59,7 @@ The menu bar becomes XS56K, File, View, Sampler, MIDI. View holds the section "T
 
 ### DEC-APP-050: The mockup generator draws a theme chosen by `--theme`
 `generate_mockups.py --theme dark|light` resolves the token file for that theme and draws the light look's tokens (the menu bar's text, the
-titles of the parts, the knobs' face, the graphs' pixels and curves); the dark mockups stay in `documents/mockups/`, the light ones go to
+titles of the parts, the knobs' face, the graphs' pixels and curves); the dark mockups go to `documents/mockups/dark/` (moved there by the owner, 2026-11-28; DEC-APP-019's `documents/mockups/` becomes a folder per theme), the light ones to
 `documents/mockups/light/`, a `--check` `ctest` entry for each. The trial previews of `documents/mockups/S5000/mockup/` are removed, the photos
 kept (owner, 2026-11-28). [RQ-APP-112, RQ-APP-077]
 

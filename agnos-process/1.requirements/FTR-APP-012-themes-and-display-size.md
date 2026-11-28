@@ -118,7 +118,7 @@ DEC-APP-009 (settings).
 - **Category**: Non-Functional
 - **NFR Type**: Maintainability
 - **EARS Type**: Ubiquitous
-- **Statement**: The mockup generator SHALL write every mockup in each theme, the dark ones in `documents/mockups/` and the light ones in
+- **Statement**: The mockup generator SHALL write every mockup in each theme, the dark ones in `documents/mockups/dark/` and the light ones in
   `documents/mockups/light/`, both kept in step by its `--check` (RQ-APP-077).
 - **Metric**: as many light mockups as dark ones; `--check` passes for both.
 - **Measurement Method**: `generate_mockups.py --check` as a `ctest` entry.

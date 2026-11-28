@@ -160,3 +160,17 @@ This plan implements the tasks in the format specified below.
 - **Assignee**: Human
 - **Verification**: N/A (Tier S)
 - **Assumptions**:
+
+### TASK-APP-080: Write each theme's mockups into its own folder
+- **Tier**: S
+- **Status**: Done
+- **Description**: The owner moved the dark mockups to `documents/mockups/dark/`; the generator's default folder is now
+  `documents/mockups/<theme>/` for every theme, and RQ-APP-112, DEC-APP-050 and the README follow.
+- **Requirement refs**: RQ-APP-112, RQ-APP-077
+- **ADR refs**: ADR-APP-007 (DEC-APP-050), ADR-APP-003 (DEC-APP-019)
+- **Acceptance Criteria**: *Given* the mockups in `documents/mockups/dark/` and `documents/mockups/light/`, *When* `ctest` runs, *Then*
+  both mockup checks pass.
+- **Dependencies**: TASK-APP-070
+- **Assignee**: AI
+- **Verification**: N/A (Tier S)
+- **Assumptions**: the old plans keep the paths of their time.
