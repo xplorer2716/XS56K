@@ -79,7 +79,7 @@ This plan implements the tasks in the format specified below.
 
 ### TASK-APP-078: Add the Detect button to the MIDI setup dialog
 - **Tier**: M
-- **Status**: Not Started
+- **Status**: Done
 - **Description**: "Detect" in the dialog: disabled with its tooltip while connected; "Detecting…" while it runs; fills the input, the
   output and the DeviceID, or says why not; names the ports not opened (held by another program).
 - **Requirement refs**: RQ-APP-113, RQ-APP-114, RQ-APP-115, RQ-APP-118
@@ -88,8 +88,17 @@ This plan implements the tasks in the format specified below.
   *Then* Detect is disabled with its tooltip; the literal check and the build pass.
 - **Dependencies**: TASK-APP-077
 - **Assignee**: AI
-- **Verification**:
-- **Assumptions**:
+- **Verification**: `app::detectionReport` (core, testable) written test-first, 2 cases in `DetectionTests.cpp` (red at compile time: no
+  `DetectionReport`): found → setup (IN A, OUT B, 3), the other sampler and the held IN B named; none → no setup, "No sampler answered" with
+  the cables, or the held OUT A named with "may be behind" and "Close the program"; `xs56k_app_tests` 128 cases / 1851 assertions; MSVC
+  Debug build of `XS56KApp` with no warning; `ctest -R app_` 8/9: the literal check passes, `app_mockups_are_up_to_date` fails because the
+  24 dark mockups were moved to `documents/mockups/dark/` outside this task (not committed, not done by the agent; light check passes);
+  tidy: `MidiSetupDialog.cpp`, `MainComponent.cpp`, `MidiSetup.cpp` 0 finding; the dialog captured on the running application,
+  disconnected: Detect at the left of Cancel and OK, enabled. Detect was not pressed: it sends the Query to every port of the owner's
+  interface (TASK-APP-079).
+- **Assumptions**: the dialog takes a detect function and whether it may run (`canConnect()`), not the controller; the report's message
+  takes three lines; a port found that the lists lack is added to them; the disabled tooltip was not seen (connected case), its code path is
+  the core's refusal tested in TASK-APP-077.
 
 ### TASK-APP-079: Run the detection on the real S5000
 - **Tier**: S

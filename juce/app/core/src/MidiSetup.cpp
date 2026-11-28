@@ -28,6 +28,56 @@ namespace app
         constexpr std::string_view INPUT_KEY = "midi.input";
         constexpr std::string_view OUTPUT_KEY = "midi.output";
         constexpr std::string_view DEVICE_ID_KEY = "midi.deviceId";
+
+        // The texts of a detection. [RQ-APP-113, RQ-APP-114, RQ-APP-118, ADR-APP-008 (DEC-APP-053), TASK-APP-078]
+        constexpr std::string_view FOUND = "Sampler found: ";
+        constexpr std::string_view OTHER_FOUND = " Another sampler answered: ";
+        constexpr std::string_view NOT_OPENED = " Not opened (held by another program?): ";
+        constexpr std::string_view NONE_FOUND = "No sampler answered.";
+        constexpr std::string_view CHECK_CABLES = " Check that the sampler is on and its MIDI cables plugged in.";
+        constexpr std::string_view MAY_BE_BEHIND = " The sampler may be behind one of these ports, which could not be opened: ";
+        constexpr std::string_view CLOSE_PROGRAM = " Close the program that holds it, then press Detect again.";
+        constexpr std::string_view QUOTE = "\"";
+        constexpr std::string_view LIST_SEPARATOR = ", ";
+        constexpr std::string_view END = ".";
+
+        std::string quoted(const std::string& name)
+        {
+            return std::string(QUOTE) + name + std::string(QUOTE);
+        }
+
+        std::string sightingText(const akm::Sighting& sighting)
+        {
+            return "input " + quoted(sighting.inputPort) + ", output " + quoted(sighting.outputPort) + ", DeviceID " +
+                   std::to_string(sighting.deviceId) + std::string(END);
+        }
+
+        std::string portList(const akm::DetectionResult& result)
+        {
+            std::string list;
+            for (const auto* names : {&result.unopenedInputs, &result.unopenedOutputs})
+                for (const std::string& name : *names)
+                    list += (list.empty() ? std::string() : std::string(LIST_SEPARATOR)) + quoted(name);
+            return list;
+        }
+    }
+
+    DetectionReport detectionReport(const akm::DetectionResult& result)
+    {
+        const std::string unopened = portList(result);
+        if (result.sightings.empty())
+        {
+            if (unopened.empty())
+                return {std::nullopt, std::string(NONE_FOUND) + std::string(CHECK_CABLES)};
+            return {std::nullopt, std::string(NONE_FOUND) + std::string(MAY_BE_BEHIND) + unopened + std::string(END) + std::string(CLOSE_PROGRAM)};
+        }
+        const akm::Sighting& first = result.sightings.front();
+        std::string text = std::string(FOUND) + sightingText(first);
+        for (std::size_t index = 1; index < result.sightings.size(); ++index)
+            text += std::string(OTHER_FOUND) + sightingText(result.sightings[index]);
+        if (!unopened.empty())
+            text += std::string(NOT_OPENED) + unopened + std::string(END);
+        return {MidiSetup{first.inputPort, first.outputPort, first.deviceId}, text};
     }
 
     MidiPortLists listMidiPorts(const common::midi::MidiBackend& backend)

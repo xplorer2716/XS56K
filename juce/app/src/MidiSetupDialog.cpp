@@ -19,6 +19,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include <algorithm>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -42,17 +44,23 @@ namespace app::ui
         constexpr const char* NOT_A_NUMBER = "The DeviceID is a number from 0 to 31.";
         constexpr const char* CANCEL_TEXT = "Cancel";
         constexpr const char* OK_TEXT = "OK";
+        // [RQ-APP-113, RQ-APP-115, RQ-APP-117, ADR-APP-008 (DEC-APP-053), TASK-APP-078]
+        constexpr const char* DETECT_TEXT = "Detect";
+        constexpr const char* DETECT_TIP = "Finds the sampler's ports and DeviceID: sends the AKAI Query, which changes nothing, on each output.";
+        constexpr const char* DETECT_CONNECTED_TIP = "Disconnect from the sampler first: the connection holds its ports.";
+        constexpr const char* DETECTING_TEXT = "Detecting the sampler";
         constexpr const char* DIGITS = "0123456789";
         constexpr int DEVICE_ID_DIGITS = 2;
         constexpr int FIRST_ITEM_ID = 1;
-        constexpr int ROWS = 8;  // three labels, three fields, the message, the buttons
+        constexpr int MESSAGE_ROWS = 3;  // a detection's report takes up to three lines
+        constexpr int ROWS = 7 + MESSAGE_ROWS;  // three labels, three fields, the message, the buttons
 
         class MidiSetupContent final : public juce::Component
         {
         public:
-            MidiSetupContent(LookAndFeel& lookAndFeel, const MidiPortLists& ports, const std::optional<MidiSetup>& current,
-                             std::function<void(const MidiSetup&)> onValidated)
-                : _ports(ports), _onValidated(std::move(onValidated))
+            MidiSetupContent(LookAndFeel& lookAndFeel, const MidiPortLists& ports, const std::optional<MidiSetup>& current, DetectFunction detect,
+                             bool canDetect, std::function<void(const MidiSetup&)> onValidated)
+                : _ports(ports), _detectFunction(std::move(detect)), _onValidated(std::move(onValidated))
             {
                 using namespace tokens;
                 for (auto [label, text] : {std::pair{&_inputLabel, INPUT_LABEL}, std::pair{&_outputLabel, OUTPUT_LABEL},
@@ -69,12 +77,18 @@ namespace app::ui
                 _deviceId.setFont(lookAndFeel.font(kFontValueSize));
                 _deviceId.setText(juce::String(current ? current->deviceId : MIN_DEVICE_ID), false);
                 _message.setFont(lookAndFeel.font(kFontCaptionSize));
-                _message.setColour(juce::Label::textColourId, colourOf(currentPalette().colourStatusError));
+                _message.setJustificationType(juce::Justification::topLeft);
+                showMessage({}, true);
                 _cancel.setButtonText(CANCEL_TEXT);
                 _ok.setButtonText(OK_TEXT);
+                _detect.setButtonText(DETECT_TEXT);
+                _detect.setEnabled(canDetect && _detectFunction != nullptr);
+                _detect.setTooltip(_detect.isEnabled() ? DETECT_TIP : DETECT_CONNECTED_TIP);
                 _cancel.onClick = [this] { close(); };
                 _ok.onClick = [this] { validate(); };
-                for (juce::Component* component : std::initializer_list<juce::Component*>{&_input, &_output, &_deviceId, &_message, &_cancel, &_ok})
+                _detect.onClick = [this] { runDetection(); };
+                for (juce::Component* component :
+                     std::initializer_list<juce::Component*>{&_input, &_output, &_deviceId, &_message, &_detect, &_cancel, &_ok})
                     addAndMakeVisible(*component);
                 setSize(pixels(kDialogWidth), pixels(kSpaceGroup) * 2 + pixels(kRowHeight) * ROWS + pixels(kSpaceBetween) * (ROWS - 1));
             }
@@ -94,12 +108,13 @@ namespace app::ui
                 _output.setBounds(row());
                 _deviceIdLabel.setBounds(row());
                 _deviceId.setBounds(row().removeFromLeft(pixels(kKnobSizeDefault) + pixels(kSizeSpace8)));
-                _message.setBounds(row());
+                _message.setBounds(area.removeFromTop(pixels(kRowHeight) * MESSAGE_ROWS + pixels(kSpaceBetween) * (MESSAGE_ROWS - 1)));
                 auto buttons = area.removeFromBottom(pixels(kButtonHeight));
                 const int buttonWidth = pixels(kSizeLeftMinWidth) / 2;
                 _ok.setBounds(buttons.removeFromRight(buttonWidth));
                 buttons.removeFromRight(pixels(kSpaceBetween));
                 _cancel.setBounds(buttons.removeFromRight(buttonWidth));
+                _detect.setBounds(buttons.removeFromLeft(buttonWidth));
             }
 
         private:
@@ -112,6 +127,61 @@ namespace app::ui
                     if (used)
                         box.setSelectedId(FIRST_ITEM_ID + static_cast<int>(i), juce::dontSendNotification);
                 }
+            }
+
+            /// Selects `name` in `box`, added to the list when the computer's ports changed since the dialog opened.
+            static void select(juce::ComboBox& box, std::vector<std::string>& names, const std::string& name)
+            {
+                auto found = std::ranges::find(names, name);
+                if (found == names.end())
+                {
+                    names.push_back(name);
+                    box.addItem(juce::String(name), FIRST_ITEM_ID + static_cast<int>(names.size() - 1));
+                    found = std::prev(names.end());
+                }
+                box.setSelectedId(FIRST_ITEM_ID + static_cast<int>(found - names.begin()), juce::dontSendNotification);
+            }
+
+            /// The message under the fields: a problem in the error colour, a report in the secondary text colour.
+            void showMessage(const juce::String& text, bool problem)
+            {
+                _message.setText(text, juce::dontSendNotification);
+                _message.setColour(juce::Label::textColourId,
+                                   colourOf(problem ? currentPalette().colourStatusError : currentPalette().colourTextSecondary));
+            }
+
+            /// Runs the detection without blocking: the buttons that could change the setup wait for its report. [RQ-APP-113, RQ-APP-117]
+            void runDetection()
+            {
+                _detect.setEnabled(false);
+                _ok.setEnabled(false);
+                showMessage(juce::String(DETECTING_TEXT) + ELLIPSIS, false);
+                const bool started = _detectFunction([alive = juce::Component::SafePointer<MidiSetupContent>(this)](const akm::DetectionResult& result) {
+                    if (alive != nullptr)
+                        alive->detected(result);
+                });
+                if (!started)
+                {
+                    _ok.setEnabled(true);
+                    _detect.setTooltip(DETECT_CONNECTED_TIP);
+                    showMessage(DETECT_CONNECTED_TIP, true);
+                }
+            }
+
+            /// The sampler found fills the fields; otherwise they stay and the message says why. Nothing is kept before OK. [RQ-APP-113,
+            /// RQ-APP-114, RQ-APP-118]
+            void detected(const akm::DetectionResult& result)
+            {
+                _detect.setEnabled(true);
+                _ok.setEnabled(true);
+                const DetectionReport report = detectionReport(result);
+                if (report.setup.has_value())
+                {
+                    select(_input, _ports.inputs, report.setup->inputPort);
+                    select(_output, _ports.outputs, report.setup->outputPort);
+                    _deviceId.setText(juce::String(report.setup->deviceId), false);
+                }
+                showMessage(report.text, !report.setup.has_value());
             }
 
             static std::optional<std::string> chosen(const juce::ComboBox& box, const std::vector<std::string>& names)
@@ -128,19 +198,19 @@ namespace app::ui
                 const auto output = chosen(_output, _ports.outputs);
                 if (!input || !output)
                 {
-                    _message.setText(NO_PORT, juce::dontSendNotification);
+                    showMessage(NO_PORT, true);
                     return;
                 }
                 const juce::String text = _deviceId.getText().trim();
                 if (text.isEmpty() || !text.containsOnly(DIGITS))
                 {
-                    _message.setText(NOT_A_NUMBER, juce::dontSendNotification);
+                    showMessage(NOT_A_NUMBER, true);
                     return;
                 }
                 const int deviceId = text.getIntValue();
                 if (const auto problem = deviceIdProblem(deviceId))
                 {
-                    _message.setText(*problem, juce::dontSendNotification);
+                    showMessage(*problem, true);
                     return;
                 }
                 auto onValidated = std::move(_onValidated);
@@ -156,6 +226,7 @@ namespace app::ui
             }
 
             MidiPortLists _ports;
+            DetectFunction _detectFunction;
             std::function<void(const MidiSetup&)> _onValidated;
             CutLabel _inputLabel;
             CutLabel _outputLabel;
@@ -164,17 +235,19 @@ namespace app::ui
             ChoiceBox _output;
             juce::TextEditor _deviceId;
             CutLabel _message;
+            juce::TextButton _detect;
             juce::TextButton _cancel;
             juce::TextButton _ok;
         };
     }
 
     void showMidiSetupDialog(LookAndFeel& lookAndFeel, const common::midi::MidiBackend& backend, const std::optional<MidiSetup>& current,
-                             std::function<void(const MidiSetup&)> onValidated)
+                             DetectFunction detect, bool canDetect, std::function<void(const MidiSetup&)> onValidated)
     {
         juce::DialogWindow::LaunchOptions options;
         options.dialogTitle = TITLE;
-        options.content.setOwned(new MidiSetupContent(lookAndFeel, listMidiPorts(backend), current, std::move(onValidated)));
+        options.content.setOwned(
+            new MidiSetupContent(lookAndFeel, listMidiPorts(backend), current, std::move(detect), canDetect, std::move(onValidated)));
         options.dialogBackgroundColour = colourOf(currentPalette().dialogSurface);
         options.escapeKeyTriggersCloseButton = true;
         options.useNativeTitleBar = true;

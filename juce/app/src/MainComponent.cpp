@@ -443,7 +443,11 @@ namespace app::ui
 
     void MainComponent::openMidiSetup(bool connectAfter)
     {
-        showMidiSetupDialog(_lookAndFeel, _backend, loadMidiSetup(_settings),
+        // "Detect" while no session holds the ports. [RQ-APP-113, RQ-APP-115, ADR-APP-008 (DEC-APP-052, DEC-APP-053), TASK-APP-078]
+        auto detect = [this, alive = juce::Component::SafePointer<MainComponent>(this)](std::function<void(const akm::DetectionResult&)> onDone) {
+            return alive != nullptr && _controller.detectSampler(std::move(onDone));
+        };
+        showMidiSetupDialog(_lookAndFeel, _backend, loadMidiSetup(_settings), std::move(detect), _controller.canConnect(),
                             [this, connectAfter, alive = juce::Component::SafePointer<MainComponent>(this)](const MidiSetup& setup) {
                                 if (alive == nullptr)
                                     return;

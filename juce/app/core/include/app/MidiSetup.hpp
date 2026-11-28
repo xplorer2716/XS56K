@@ -22,6 +22,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include <vector>
 
 #include "app/AppSettings.hpp"
+#include "akm/SamplerDetection.hpp"
 #include "common/midi/MidiPorts.hpp"
 
 namespace app
@@ -54,4 +55,15 @@ namespace app
     /// The setup stored by the last validation, or nothing when none is complete. [RQ-APP-016, ADR-APP-001 (DEC-APP-009)]
     [[nodiscard]] std::optional<MidiSetup> loadMidiSetup(const AppSettings& settings);
     void storeMidiSetup(AppSettings& settings, const MidiSetup& setup);
+
+    /// What a detection gives the MIDI setup dialog: the setup of the first sampler found, or nothing, and the text that says it.
+    /// [RQ-APP-113, RQ-APP-114, RQ-APP-118]
+    struct DetectionReport
+    {
+        std::optional<MidiSetup> setup;
+        std::string text;
+    };
+
+    /// The first sighting as a setup, the other samplers and the ports not opened named; when nothing answered, why that may be.
+    [[nodiscard]] DetectionReport detectionReport(const akm::DetectionResult& result);
 }

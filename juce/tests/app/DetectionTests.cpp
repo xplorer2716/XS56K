@@ -62,6 +62,43 @@ TEST_CASE("Given the application disconnected, When the sampler is detected, The
     CHECK_FALSE(rig.model.busy().has_value());
 }
 
+TEST_CASE("Given a sampler found while IN B is held, When the detection is reported, Then the setup found is given and the held port named "
+          "[RQ-APP-113, RQ-APP-118, TASK-APP-078]",
+          "[app][detection]")
+{
+    akm::DetectionResult result;
+    result.sightings = {{"OUT B", "IN A", 3}, {"OUT A", "IN A", 1}};
+    result.unopenedInputs = {"IN B"};
+
+    const app::DetectionReport report = app::detectionReport(result);
+
+    REQUIRE(report.setup.has_value());
+    CHECK(report.setup->inputPort == "IN A");
+    CHECK(report.setup->outputPort == "OUT B");
+    CHECK(report.setup->deviceId == 3);
+    CHECK(report.text.find("Sampler found") != std::string::npos);
+    CHECK(report.text.find("\"OUT A\"") != std::string::npos);  // the other sampler named [RQ-APP-114]
+    CHECK(report.text.find("\"IN B\"") != std::string::npos);
+}
+
+TEST_CASE("Given nothing answering, When the detection is reported, Then no setup is given and the text says why, the held ports named with "
+          "what to do [RQ-APP-114, RQ-APP-118, TASK-APP-078]",
+          "[app][detection]")
+{
+    const app::DetectionReport silent = app::detectionReport(akm::DetectionResult{});
+    CHECK_FALSE(silent.setup.has_value());
+    CHECK(silent.text.find("No sampler answered") != std::string::npos);
+    CHECK(silent.text.find("cables") != std::string::npos);
+
+    akm::DetectionResult held;
+    held.unopenedOutputs = {"OUT A"};
+    const app::DetectionReport behind = app::detectionReport(held);
+    CHECK_FALSE(behind.setup.has_value());
+    CHECK(behind.text.find("\"OUT A\"") != std::string::npos);
+    CHECK(behind.text.find("may be behind") != std::string::npos);
+    CHECK(behind.text.find("Close the program") != std::string::npos);
+}
+
 TEST_CASE("Given the application connected, When the sampler is detected, Then nothing is sent and no result comes [RQ-APP-115]",
           "[app][detection]")
 {
