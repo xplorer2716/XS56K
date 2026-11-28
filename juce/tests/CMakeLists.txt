@@ -49,6 +49,7 @@ add_executable(xs56k_akm_tests
     akm/ProgramStructureTests.cpp
     akm/RealSamplerSuiteTests.cpp
     akm/ReplySectionTests.cpp
+    akm/SamplerDetectionTests.cpp
     akm/SamplerErrorTests.cpp
     akm/SampleDeleteAllGuardTests.cpp
     akm/SampleParametersTests.cpp

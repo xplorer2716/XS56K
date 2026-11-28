@@ -39,7 +39,7 @@ This plan implements the tasks in the format specified below.
 
 ### TASK-APP-076: Find the samplers on every port pair
 - **Tier**: M
-- **Status**: Not Started
+- **Status**: Done
 - **Description**: `akm::findSamplers(MidiBackend&, FindOptions)` and its result, in `juce/akm`, tested on the mock MIDI backend.
 - **Requirement refs**: RQ-APP-113, RQ-APP-114, RQ-APP-116, RQ-APP-117, RQ-APP-118
 - **ADR refs**: ADR-APP-008 (DEC-APP-051)
@@ -49,8 +49,15 @@ This plan implements the tasks in the format specified below.
   outputs, *Then* it ends within 2.2 s.
 - **Dependencies**: TASK-APP-075
 - **Assignee**: AI
-- **Verification**:
-- **Assumptions**:
+- **Verification**: `juce/tests/akm/SamplerDetectionTests.cpp` (8 cases written first, red at compile time: no `akm/SamplerDetection.hpp`):
+  OUT B → IN A at DeviceID 3 found, exactly one Query per output (`F0 47 5E 00 <ref> 00 00 F7`, a user-ref each), every port closed;
+  OK + ERROR 129 is a sighting; another make's SysEx and another user-ref are not; two samplers in the order of the outputs; IN B and OUT A
+  held: the others tried, OUT B → IN A found, IN B and OUT A named, nothing sent on OUT A; every input held: nothing sent; 4 silent outputs
+  at the default 300 ms within 2.2 s; the answer reader refuses another user-ref, item, model, a short frame — `[detection]` 8 cases / 32
+  assertions; `xs56k_akm_tests` 724 cases / 14451 assertions (MSVC Debug); tidy: 1 source, 0 finding (one `NOLINTNEXTLINE` with its reason
+  on the input callback, whose body catches everything).
+- **Assumptions**: `FindOptions` is named `DetectionOptions` and the result `DetectionResult` (sightings, unopened inputs, unopened outputs);
+  the test backend is the tests' own (the mock backend cannot hold a port); a sighting is kept once per output and input.
 
 ### TASK-APP-077: Run the detection in the core
 - **Tier**: M

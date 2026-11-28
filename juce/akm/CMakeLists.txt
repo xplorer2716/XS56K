@@ -24,6 +24,7 @@ add_library(xs56k_akm STATIC
     src/MidiConfig.cpp
     src/ProgramPrimitives.cpp
     src/RealScheduler.cpp
+    src/SamplerDetection.cpp
     src/SamplerError.cpp
     src/SamplePrimitives.cpp
     src/SceneListPrimitives.cpp
