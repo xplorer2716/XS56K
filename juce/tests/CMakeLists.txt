@@ -342,6 +342,9 @@ if(Python3_FOUND)
     # [TASK-APP-008, RQ-APP-077, RQ-APP-078, ADR-APP-003 (DEC-APP-020)]
     add_test(NAME app_mockups_are_up_to_date
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/generate_mockups.py --check)
+    # The light theme's mockups too, in documents/mockups/light/. [RQ-APP-112, ADR-APP-007 (DEC-APP-050), TASK-APP-070]
+    add_test(NAME app_light_mockups_are_up_to_date
+        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/generate_mockups.py --check --theme light)
     add_test(NAME app_mockups_script_tests
         COMMAND ${Python3_EXECUTABLE} -m unittest discover -s ${CMAKE_CURRENT_SOURCE_DIR}/tools -p "test_generate_mockups.py")
     # The mutation check tool (RQ-BLD-015): configures and builds the small fixture project of

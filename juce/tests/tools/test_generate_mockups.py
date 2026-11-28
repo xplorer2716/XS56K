@@ -369,9 +369,94 @@ class RenderingAScreen(unittest.TestCase):
         self.assertIn("A&amp;B &lt;1&gt;", self.render(screen=screen))
 
 
+ENVELOPE_LAYOUT = {
+    "editor": "program",
+    "tabs": [{"title": "Filter", "groups": [{"title": "Amp envelope", "scope": "keygroup", "envelope": [
+        {"time": "amplitude envelope attack", "level": 100}, {"time": "amplitude envelope release", "level": 0}], "parameters": [
+        {"name": "amplitude envelope attack", "label": "Attack", "role": "modulation", "control": "knob"},
+        {"name": "amplitude envelope release", "label": "Release", "role": "modulation", "control": "knob"}]}]}],
+}
+
+
+class DrawingTheLightTheme(unittest.TestCase):
+    """The light theme's look in the mockups. [TASK-APP-070, RQ-APP-105, RQ-APP-112, ADR-APP-007 (DEC-APP-050)]"""
+
+    def setUp(self):
+        self.gen = load_script()
+        self.light = self.gen.Theme(tokens(), "light")
+        self.dark = self.gen.Theme(tokens(), "dark")
+
+    def render(self, theme, layout=LAYOUT, shapes=None):
+        screen = copy.deepcopy(SCREEN)
+        if layout is ENVELOPE_LAYOUT:
+            screen["content"]["editor"]["values"] = {"amplitude envelope attack": {"text": "10", "fraction": 0.1},
+                                                     "amplitude envelope release": {"text": "30", "fraction": 0.3}}
+        return self.gen.render_state(screen, "connected", tokens(), {"program": layout}, FAKE_FONTS, shapes, theme)
+
+    def test_given_the_light_theme_when_rendered_then_every_colour_is_a_value_of_the_token_file_and_differs_from_the_dark_one(self):
+        allowed = {value.upper() for value in tokens()["global"].values() if isinstance(value, str) and value.startswith("#")}
+        svg = self.render("light")
+        self.assertLessEqual({colour.upper() for colour in re.findall(r"#[0-9A-Fa-f]{6}\b", svg)}, allowed)
+        self.assertIn(f'fill="{self.light("colour.surface.base")}"', svg)
+        self.assertNotEqual(svg, self.render("dark"))
+
+    def test_given_the_light_theme_when_rendered_then_the_menu_and_the_titles_of_the_parts_are_in_their_tokens(self):
+        svg = self.render("light")
+        menu = re.search(r'font-weight="(\d+)" fill="([^"]+)"[^>]*>Sampler<', svg)
+        self.assertEqual(menu.groups(), (str(self.light("menu.font.weight")), self.light("menu.text")))
+        for title in ("DISKS", "MEMORY", "FILTER"):
+            self.assertEqual(re.search(r'fill="([^"]+)"[^>]*>' + title + "<", svg).group(1), self.light("section.title"), title)
+        self.assertEqual(re.search(r'fill="([^"]+)"[^>]*>CUTOFF<', svg).group(1), self.light("colour.text.secondary"))
+
+    def test_given_the_light_theme_when_a_knob_is_rendered_then_its_face_is_the_knob_surface(self):
+        svg = self.render("light")
+        self.assertIn(f'fill="{self.light("knob.surface")}"/>', svg)
+
+    def test_given_an_envelope_when_rendered_light_then_it_stands_on_pixels_in_a_light_thin_line_and_dark_has_no_grid(self):
+        svg = self.render("light", ENVELOPE_LAYOUT)
+        self.assertIn("<pattern", svg)
+        self.assertIn(f'fill="{self.light("graph.pixel.gap")}"', svg)
+        line = re.search(r'<polyline [^>]*stroke="([^"]+)" stroke-width="([^"]+)"', svg)
+        self.assertEqual(line.groups(), (self.light("graph.line.modulation"), self.gen.fmt(self.light("graph.line.width"))))
+        dark = self.render("dark", ENVELOPE_LAYOUT)
+        self.assertNotIn("<pattern", dark)
+        self.assertEqual(re.search(r'<polyline [^>]*stroke="([^"]+)"', dark).group(1), self.dark("colour.role.modulation"))
+
+    def test_given_a_filter_shape_when_rendered_light_then_its_line_is_the_filter_family_s_graph_colour(self):
+        layout = copy.deepcopy(LAYOUT)
+        layout["tabs"][0]["groups"][0]["parameters"][1]["shapes"] = "filter types"
+        svg = self.render("light", layout, SHAPES)
+        self.assertEqual(re.search(r'<polyline [^>]*stroke="([^"]+)"', svg).group(1), self.light("graph.line.filter"))
+
+    def test_given_an_unknown_theme_when_rendered_then_it_fails_and_names_it(self):
+        with self.assertRaises(self.gen.MockupError) as raised:
+            self.render("blue")
+        self.assertIn("blue", str(raised.exception))
+
+
 class WritingAndCheckingTheMockups(unittest.TestCase):
     def setUp(self):
         self.gen = load_script()
+
+    def test_given_the_light_theme_when_generated_and_checked_then_its_mockups_are_written_and_kept_in_step(self):
+        # [TASK-APP-070, RQ-APP-112]
+        with tempfile.TemporaryDirectory() as folder:
+            folder = pathlib.Path(folder)
+            screens, layouts, fonts, out = folder / "screens", folder / "layouts", folder / "fonts", folder / "light"
+            for path in (screens, layouts, fonts):
+                path.mkdir()
+            (screens / "main-window.json").write_text(json.dumps(SCREEN), encoding="utf-8")
+            (layouts / "program.json").write_text(json.dumps(LAYOUT), encoding="utf-8")
+            (fonts / "Inter-Regular.woff2").write_bytes(FAKE_FONTS[400])
+            (fonts / "Inter-Medium.woff2").write_bytes(FAKE_FONTS[500])
+            paths = ["--screens", str(screens), "--layouts", str(layouts), "--fonts", str(fonts), "--out", str(out), "--tokens", str(TOKENS),
+                     "--theme", "light"]
+            self.assertEqual(run_script(*paths).returncode, 0)
+            self.assertIn(self.gen.Theme(tokens(), "light")("colour.surface.base"), (out / "main-window-connected.svg").read_text(encoding="utf-8"))
+            self.assertEqual(run_script("--check", *paths).returncode, 0)
+            result = run_script("--check", *paths[:-1], "dark")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("main-window-connected.svg", result.stdout + result.stderr)
 
     def test_given_a_screen_with_two_states_when_generated_then_one_file_per_state(self):
         outputs = self.gen.build_outputs([SCREEN], {"program": LAYOUT}, tokens(), FAKE_FONTS)

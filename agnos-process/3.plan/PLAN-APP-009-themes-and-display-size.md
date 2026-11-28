@@ -64,7 +64,7 @@ This plan implements the tasks in the format specified below.
 
 ### TASK-APP-070: Draw the mockups of both themes
 - **Tier**: M
-- **Status**: Not Started
+- **Status**: Done
 - **Description**: `generate_mockups.py --theme`; the light look's tokens drawn (menu text, part titles, knob face, graph pixels and curves);
   `documents/mockups/light/`; a `--check` `ctest` entry per theme; `documents/mockups/S5000/mockup/` removed.
 - **Requirement refs**: RQ-APP-112, RQ-APP-105, RQ-APP-077
@@ -73,8 +73,15 @@ This plan implements the tasks in the format specified below.
   mockups are written; *Given* a light colour changed, *When* `--check` runs for the light theme, *Then* it fails and names the mockups.
 - **Dependencies**: TASK-APP-069
 - **Assignee**: AI
-- **Verification**:
-- **Assumptions**:
+- **Verification**: `test_generate_mockups.py` 35/35, 7 new written first (red: `render_state` took no theme): light colours all from the
+  token file, menu in `menu.text` and `menu.font.weight`, Disks / Memory / group titles in `section.title`, knob face, envelope on a pixel
+  pattern with the light modulation line of `graph.line.width` and no pattern in dark, filter shape in `graph.line.filter`, unknown theme
+  named, `--theme light` written then checked, a dark check of light files failing and naming them; `generate_mockups.py --check` passes on
+  the 24 committed dark mockups untouched (bytes equal); 24 light mockups in `documents/mockups/light/`; `ctest -R "mockups|design"` 5/5 with
+  the new `app_light_mockups_are_up_to_date`; a light capture of the envelopes tab matches the owner's retouched "facade" mockup.
+- **Assumptions**: the trial previews were never committed: removing `documents/mockups/S5000/mockup/` touches no tracked file; the 25 photos
+  of `documents/mockups/S5000/` stay untracked, left to the owner (about 50 MB); the token-name literals Sonar counts in
+  `generate_mockups.py` (`font.value.size` 20 times...) are the file's existing style, left as they are.
 
 ### TASK-APP-071: Keep the display choices in the core
 - **Tier**: M

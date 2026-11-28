@@ -49,6 +49,8 @@ BUTTON_WIDTH_IN_KNOBS = 3       # a dialog button is three knob diameters wide
 KEYGROUP_SELECTOR_IN_KNOBS = 5  # the keygroup selector is five knob diameters wide
 ELLIPSIS = "…"
 ENVELOPE_HEIGHT = "envelope.height"  # the token of the graph drawn above an envelope group's knobs
+SECTION_TITLE = "section.title"  # the token of the titles of the parts: Disks, Memory and its kinds, the groups [RQ-APP-105]
+GENERAL_ROLE = "general"  # the family of a parameter that has none
 
 
 class MockupError(Exception):
@@ -75,9 +77,9 @@ def fmt(number):
 class Theme:
     """The resolved tokens, read by name; an unknown name is a MockupError that names it."""
 
-    def __init__(self, data):
+    def __init__(self, data, theme=None):
         try:
-            self.values = DESIGN_MODULE.resolve_all(data)
+            self.values = DESIGN_MODULE.resolve_all(data, theme)  # the first theme by default [RQ-APP-112, DEC-APP-050]
         except DESIGN_MODULE.TokenError as error:
             raise MockupError(str(error)) from error
 
@@ -187,7 +189,7 @@ def draw_browser(c, x, y, w, h, browser):
     t = c.t
     inside = t("space.inside")
     draw_panel(c, x, y, w, h)
-    draw_label(c, x + inside, y + inside + t("font.label.size"), "Disks")
+    draw_label(c, x + inside, y + inside + t("font.label.size"), "Disks", t(SECTION_TITLE))
     if browser is None:
         draw_not_connected(c, x, y, w, h, "Not connected")
         return
@@ -205,7 +207,7 @@ def draw_memory(c, x, y, w, h, memory):
     t = c.t
     inside = t("space.inside")
     draw_panel(c, x, y, w, h)
-    draw_label(c, x + inside, y + inside + t("font.label.size"), "Memory")
+    draw_label(c, x + inside, y + inside + t("font.label.size"), "Memory", t(SECTION_TITLE))
     if memory is None:
         draw_not_connected(c, x, y, w, h, "Not connected")
         return
@@ -216,7 +218,8 @@ def draw_memory(c, x, y, w, h, memory):
         items = kind.get("items", [])
         if row_y + t("row.height") > y + h - inside:
             break
-        draw_label(c, x + inside, row_y + t("row.height") / 2 + t("font.label.size") / 3, f"{kind['title']} ({len(items)})")
+        draw_label(c, x + inside, row_y + t("row.height") / 2 + t("font.label.size") / 3, f"{kind['title']} ({len(items)})",
+                   t(SECTION_TITLE))
         row_y += t("row.height")
         for item in items:
             if row_y + t("row.height") > y + h - inside:
@@ -287,14 +290,34 @@ def envelope_points(envelope, values, x, y, w, h):
     return points, handles
 
 
-def draw_envelope(c, x, y, w, group, values, colour):
+def draw_graph_surface(c, x, y, w, h):
+    """Where a curve is drawn: the graph's surface; when the theme's pixel gap differs from it, a matrix of pixels on thin gaps, centred.
+    [RQ-APP-105, ADR-APP-007 (DEC-APP-044, DEC-APP-050)]"""
+    t = c.t
+    surface, gap = t("envelope.surface"), t("graph.pixel.gap")
+    if gap == surface:
+        c.rect(x, y, w, h, surface, t("radius.control"))
+        return
+    pitch, dot = t("graph.pixel.pitch"), t("graph.pixel.dot")
+    origin_x = x + (w - int(w // pitch) * pitch + pitch - dot) / 2
+    origin_y = y + (h - int(h // pitch) * pitch + pitch - dot) / 2
+    pattern = f"pixels{len(c.items)}"  # unique in the SVG, the same at every run
+    c.rect(x, y, w, h, gap, t("radius.control"))
+    c.items.append(f'<defs><pattern id="{pattern}" x="{fmt(origin_x)}" y="{fmt(origin_y)}" width="{fmt(pitch)}" height="{fmt(pitch)}" '
+                   f'patternUnits="userSpaceOnUse"><rect width="{fmt(dot)}" height="{fmt(dot)}" fill="{surface}"/></pattern></defs>')
+    c.rect(x, y, w, h, f"url(#{pattern})", t("radius.control"))
+
+
+def draw_envelope(c, x, y, w, group, values, role):
+    """An envelope's curve in its family's graph colour over the graph's surface. [RQ-APP-095, RQ-APP-105, DEC-APP-031, DEC-APP-050]"""
     t = c.t
     h = t(ENVELOPE_HEIGHT)
-    c.rect(x, y, w, h, t("envelope.surface"), t("radius.control"))
+    colour = t(f"graph.line.{role}")
+    draw_graph_surface(c, x, y, w, h)
     margin = t("envelope.handle.size")  # the breakpoints stay whole inside the graph
     points, handles = envelope_points(group["envelope"], values, x + margin, y + margin, w - 2 * margin, h - 2 * margin)
     c.polygon(points + [(points[-1][0], points[0][1])], colour, t("opacity.fill"))
-    c.polyline(points, colour, t("stroke.arc"))
+    c.polyline(points, colour, t("graph.line.width"))
     for hx, hy in handles:
         c.circle(hx, hy, t("envelope.handle.size") / 2, t("envelope.handle"))
 
@@ -311,7 +334,7 @@ def draw_knob(c, cx, cy, fraction, colour, pending):
     t = c.t
     stroke = t("stroke.arc")
     radius = t("knob.size.default") / 2 - stroke
-    c.circle(cx, cy, radius - stroke, t("colour.surface.recessed"))
+    c.circle(cx, cy, radius - stroke, t("knob.surface"))
     c.arc(cx, cy, radius, KNOB_START_DEGREES, KNOB_SWEEP_DEGREES, t("knob.arc.track"), stroke)
     value_colour = t("colour.status.pending") if pending else colour
     c.arc(cx, cy, radius, KNOB_START_DEGREES, KNOB_SWEEP_DEGREES * fraction, value_colour, stroke)
@@ -347,13 +370,13 @@ def draw_choice(c, x, y, w, text, pending, h=None):
 
 def draw_shape(c, x, y, w, h, points, colour, mark=None):
     """A choice's shape for its value (a filter type's response) in a unit square drawn on the envelope's surface, y upwards; its mark,
-    if any, centred on its place in the same colour. [RQ-APP-096, RQ-APP-099, ADR-APP-004 (DEC-APP-032, DEC-APP-037)]"""
+    if any, centred on its place in the same colour. [RQ-APP-096, RQ-APP-099, RQ-APP-105, ADR-APP-004 (DEC-APP-032, DEC-APP-037), DEC-APP-050]"""
     t = c.t
-    c.rect(x, y, w, h, t("envelope.surface"), t("radius.control"))
+    draw_graph_surface(c, x, y, w, h)
     margin = t("size.space.1")
     inner_w, inner_h = w - 2 * margin, h - 2 * margin
     at = lambda px, py: (x + margin + inner_w * px, y + margin + inner_h * (1 - py))
-    c.polyline([at(px, py) for px, py in points], colour, t("stroke.arc"))
+    c.polyline([at(px, py) for px, py in points], colour, t("graph.line.width"))
     if mark:
         mx, my = at(*mark["at"])
         c.text(mx, my + t("font.label.size") / 3, mark["text"], t("font.label.size"), colour, anchor="middle")
@@ -384,7 +407,7 @@ def draw_choice_cell(c, cell_x, knob_top, w, parameter, value, is_pending, shape
         return
     points = shape_points(parameter, text, shapes)
     if points:
-        colour = role_colour(t, parameter.get("role", "general"))
+        colour = t(f"graph.line.{parameter.get('role', GENERAL_ROLE)}")
         draw_shape(c, cell_x + t("size.space.1"), knob_top, w - t("size.space.2"), t("knob.size.default"), points, colour,
                    shape_mark(parameter, text, shapes))
     label_y = knob_top + t("knob.size.default") + t("space.between") + t("font.label.size")
@@ -455,9 +478,10 @@ def draw_group(c, x, y, group, values, pending, shapes=None):
     draw_panel(c, x, y, width, height)
     title_y = y + inside + t("font.label.size")
     roles = {parameter.get("role", "general") for parameter in group["parameters"]}
-    marker = role_colour(t, sorted(roles)[0]) if len(roles) == 1 else t("colour.text.secondary")
+    role = sorted(roles)[0] if len(roles) == 1 else GENERAL_ROLE  # a group mixing families draws its curve in the general colour
+    marker = role_colour(t, role) if len(roles) == 1 else t("colour.text.secondary")
     c.rect(x + inside, y + inside, t("stroke.arc"), t("font.label.size"), marker)
-    draw_label(c, x + inside + t("stroke.arc") + t("size.space.2"), title_y, group["title"])
+    draw_label(c, x + inside + t("stroke.arc") + t("size.space.2"), title_y, group["title"], t(SECTION_TITLE))
     if group.get("scope"):
         # Where the group's parameters live: the program, the keygroup chosen, or a zone of it. [RQ-APP-056, DEC-APP-031]
         draw_label(c, x + width - inside, title_y, group["scope"], t("colour.text.secondary"), "end")
@@ -469,7 +493,7 @@ def draw_group(c, x, y, group, values, pending, shapes=None):
         draw_column_grid(c, x + inside, knob_top, group, values, pending)
         return width, height
     if group.get("envelope"):
-        draw_envelope(c, x + inside, knob_top, width - 2 * inside, group, values, marker)
+        draw_envelope(c, x + inside, knob_top, width - 2 * inside, group, values, role)
         knob_top += t(ENVELOPE_HEIGHT) + t("space.between")
     cell_x = x + inside
     for parameter in group["parameters"]:
@@ -571,9 +595,11 @@ def draw_menu(c, width, items):
     height = t("row.height")
     c.rect(0, 0, width, height, t("colour.surface.panel"))
     x = t("space.edge")
+    size = t("font.value.size")
     for item in items:
-        c.text(x, height / 2 + t("font.value.size") / 3, item, t("font.value.size"), t("colour.text.primary"))
-        x += len(item) * t("font.value.size") * 0.6 + t("size.space.6")
+        # The menu bar's text in its token, the logo's burgundy in the light theme. [RQ-APP-105, DEC-APP-050]
+        c.text(x, height / 2 + size / 3, item, size, t("menu.text"), t("menu.font.weight"))
+        x += len(item) * size * 0.6 + t("size.space.6")
 
 
 def draw_status(c, width, height, connection, caption):
@@ -644,9 +670,10 @@ def merged_state(screen, state):
     return content
 
 
-def render_state(screen, state, data, layouts, fonts, shapes=None):
-    """The SVG of one state of one screen. Raises MockupError naming what cannot be drawn."""
-    t = Theme(data)
+def render_state(screen, state, data, layouts, fonts, shapes=None, theme=None):
+    """The SVG of one state of one screen in a theme (the token file's first by default). Raises MockupError naming what cannot be drawn.
+    [RQ-APP-074, RQ-APP-112, DEC-APP-050]"""
+    t = Theme(data, theme)
     c = Canvas(t)
     width, height = screen["size"]
     content = merged_state(screen, state)
@@ -673,13 +700,19 @@ def render_state(screen, state, data, layouts, fonts, shapes=None):
     return "\n".join([header, comment, f"<style>{font_faces(fonts)}</style>", *c.items, "</svg>"]) + "\n"
 
 
-def build_outputs(screens, layouts, data, fonts, shapes=None):
-    """Every mockup, by file name."""
+def build_outputs(screens, layouts, data, fonts, shapes=None, theme=None):
+    """Every mockup of a theme, by file name."""
     outputs = {}
     for screen in screens:
         for state in screen.get("states", {}):
-            outputs[f"{screen['name']}-{state}.svg"] = render_state(screen, state, data, layouts, fonts, shapes)
+            outputs[f"{screen['name']}-{state}.svg"] = render_state(screen, state, data, layouts, fonts, shapes, theme)
     return dict(sorted(outputs.items()))
+
+
+def default_out(data, theme):
+    """Where a theme's mockups go: `documents/mockups/` for the first theme, a sub-folder named after any other. [RQ-APP-112, DEC-APP-050]"""
+    first = DESIGN_MODULE.themes_of(data)[0]
+    return DEFAULT_OUT if theme in (None, first) else DEFAULT_OUT / theme
 
 
 def read_json_folder(folder):
@@ -707,7 +740,9 @@ def main(argv=None):
     parser.add_argument("--layouts", action="append", help="a folder of layouts; may be given several times")
     parser.add_argument("--shapes", default=str(DEFAULT_SHAPES), help="a folder of shape sets a choice may draw")
     parser.add_argument("--fonts", default=str(DEFAULT_FONTS))
-    parser.add_argument("--out", default=str(DEFAULT_OUT))
+    parser.add_argument("--out", help="the folder of the mockups; by default documents/mockups/, or documents/mockups/<theme>/ for a "
+                                          "theme other than the first")
+    parser.add_argument("--theme", help="the theme to draw; by default the token file's first")
     arguments = parser.parse_args(argv)
     try:
         data = json.loads(pathlib.Path(arguments.tokens).read_text(encoding="utf-8"))
@@ -716,11 +751,11 @@ def main(argv=None):
             layouts.update(read_json_folder(folder))
         screens = list(read_json_folder(arguments.screens).values())
         shapes = {shape_set["name"]: shape_set for shape_set in read_json_folder(arguments.shapes).values()}
-        outputs = build_outputs(screens, layouts, data, read_fonts(arguments.fonts), shapes)
+        outputs = build_outputs(screens, layouts, data, read_fonts(arguments.fonts), shapes, arguments.theme)
     except (MockupError, OSError, ValueError, KeyError) as error:
         print(f"generate_mockups: {error}", file=sys.stderr)
         return 1
-    out = pathlib.Path(arguments.out)
+    out = pathlib.Path(arguments.out) if arguments.out else default_out(data, arguments.theme)
     if arguments.check:
         behind = [name for name, svg in outputs.items() if not (out / name).is_file() or (out / name).read_text(encoding="utf-8") != svg]
         if behind:
