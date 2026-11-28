@@ -102,7 +102,7 @@ the pointer is over it or drags it, with JUCE's resize cursor as the second cue 
 - **Visible splitter handles (grips) between the areas** (DEC-APP-022). Rejected: the owner named the existing dark gaps as the boundaries; a
   grip would change the look the mockups fix, and the cursor and the accent already say where to drag.
 - **A light theme, or a theme per user.** Not wanted now (the document's §10); the token file's structure leaves room for a second value per
-  semantic token.
+  semantic token. *Superseded 2026-11-28 by ADR-APP-007: two themes, Dark and Light, and the size of the interface, chosen in a View menu.*
 
 ## Diagram
 

@@ -66,8 +66,10 @@ Transliteration to C++ (§7.1): the dots and hyphens are dropped, each word capi
 
 ### 2.1 Colour
 
-**Theme.** One dark theme. No light theme is planned; adding one later means one value per theme for each semantic token, the component
-tokens unchanged.
+**Theme.** Two themes, chosen by the person in the View menu (RQ-APP-105, RQ-APP-106, ADR-APP-007 DEC-APP-044): Dark, the first one, and
+Light, after the S5000's front panel (beige surfaces, dark printing, the logo's burgundy for the menu bar's text and the titles of the parts,
+graphs on a calm LCD blue drawn as pixels, cream knobs). A semantic colour token aliases one global token per theme; the component tokens know
+no theme. The tables below are written for each theme.
 
 **Global palette** (the values of the token file, written by `generate_design.py`; the token file is the only place they are edited):
 
@@ -146,6 +148,8 @@ Which role a parameter takes is a property of the parameter (its family), not of
   `space.group` = `space.4` (between groups), `space.edge` = `space.2` (window edge).
 - **Scaling model:** sizes are logical pixels; the window does not zoom its content when resized, it shows more or less (lists and graphs
   stretch, controls keep their size). The operating system's display scale is applied uniformly by JUCE; hairlines stay 1 logical pixel.
+  The person's size of the View menu (1x, 1.5x, 2x) multiplies everything through JUCE's global scale factor, the tokens unchanged
+  (RQ-APP-107, ADR-APP-007 DEC-APP-048).
 - **Minimum sizes:** main window `layout.window.min` 1024 × 680; left column `layout.left.min` 240 wide; browser and memory view
   `layout.area.min` 160 high each; edit panel `layout.edit.min` 640 wide (RQ-APP-008).
 
@@ -377,7 +381,7 @@ states, this document decides (ADR-APP-003, DEC-APP-017 to DEC-APP-021; RQ-APP-0
 ## 10. Non-Goals
 
 - No application behaviour: that is FTR-APP-002 to FTR-APP-009.
-- No light theme, no user-chosen colours, no zoom of the content.
+- No user-chosen colours. *(Amended 2026-11-28: the light theme and the size of the interface are no longer non-goals, ADR-APP-007.)*
 - No reproduction of Vital's assets, logo, name or measured values.
 - The editable curves (RQ-APP-073) are priority 2; their look is added here when they are detailed.
 

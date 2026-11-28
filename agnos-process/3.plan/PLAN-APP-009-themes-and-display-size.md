@@ -1,0 +1,124 @@
+# PLAN-APP-009: Editor Application — Themes and Display Size
+
+## Overview
+
+Session APP (2026-11-28). The owner validated the light "facade" mockups and asked for the two themes and a "View" menu with the size and full
+screen (FTR-APP-012), to be implemented once written. Generators first with their tests, then the core, the views, the menu, and the captures.
+7 tasks.
+
+| Step | Task | What |
+|---|---|---|
+| 1 | TASK-APP-068 | FTR-APP-012, ADR-APP-007, this plan; the design system's non-goals amended |
+| 2 | TASK-APP-069 | the token file in two themes, the generated palettes, the contrast per theme |
+| 3 | TASK-APP-070 | the mockups of both themes; the trial previews removed |
+| 4 | TASK-APP-071 | the display choices in the core, kept in the settings |
+| 5 | TASK-APP-072 | the look-and-feel and the views drawn from the palette in use |
+| 6 | TASK-APP-073 | the View menu: theme, size, full screen, applied at start |
+| 7 | TASK-APP-074 | both themes and the sizes captured on the running application |
+
+## References
+- **Requirements**: RQ-APP-105 to RQ-APP-112; RQ-APP-001 to RQ-APP-005, RQ-APP-007, RQ-APP-074, RQ-APP-077
+- **ADRs**: ADR-APP-007 (DEC-APP-044 to DEC-APP-050); ADR-APP-002 (DEC-APP-011 to DEC-APP-014); ADR-APP-003; ADR-APP-001 (DEC-APP-009)
+
+This plan implements the tasks in the format specified below.
+---
+
+## Tasks
+
+### TASK-APP-068: Write the requirements, ADR and plan of the themes
+- **Tier**: M
+- **Status**: Done
+- **Description**: FTR-APP-012 (RQ-APP-105 to RQ-APP-112), ADR-APP-007 (DEC-APP-044 to DEC-APP-050), this plan; the non-goals of
+  `DESIGN-SYSTEM-APP.md` and of ADR-APP-002 point to ADR-APP-007.
+- **Requirement refs**: RQ-APP-105 to RQ-APP-112
+- **ADR refs**: ADR-APP-007, ADR-APP-002
+- **Acceptance Criteria**: *Given* the process folder, *When* the index is built, *Then* the new IDs are listed once and no duplicate is reported.
+- **Dependencies**: None
+- **Assignee**: AI
+- **Verification**: see the task's commit; `agnos-index` run after the edits.
+- **Assumptions**: the owner's "procède à l'implémentation" of 2026-11-28 approves the tasks (DoR); menus in English, as the others ("View").
+
+### TASK-APP-069: Generate the palettes of both themes
+- **Tier**: L
+- **Status**: Not Started
+- **Description**: `tokens.json` gets the light palette and per-theme semantic aliases (DEC-APP-044); `generate_design.py` resolves each theme,
+  checks the contrast of each, writes `struct Palette`, `kPaletteDark`, `kPaletteLight`, `palette(Theme)` and the document's tables per theme
+  (DEC-APP-045). Until TASK-APP-072, it also writes the dark colour constants, so that the application builds.
+- **Requirement refs**: RQ-APP-105, RQ-APP-111, RQ-APP-002
+- **ADR refs**: ADR-APP-007 (DEC-APP-044, DEC-APP-045), ADR-APP-002 (DEC-APP-011, DEC-APP-012)
+- **Acceptance Criteria**: *Given* a semantic token with a dark and a light alias, *When* the generator runs, *Then* `kPaletteDark` and
+  `kPaletteLight` hold their two values; *Given* a light text colour of 3 : 1, *Then* the generator fails naming the theme and the pair; *Given*
+  the token file, *Then* every dark palette colour equals the colour before this task.
+- **Dependencies**: TASK-APP-068
+- **Assignee**: AI
+- **Verification**:
+- **Assumptions**:
+
+### TASK-APP-070: Draw the mockups of both themes
+- **Tier**: M
+- **Status**: Not Started
+- **Description**: `generate_mockups.py --theme`; the light look's tokens drawn (menu text, part titles, knob face, graph pixels and curves);
+  `documents/mockups/light/`; a `--check` `ctest` entry per theme; `documents/mockups/S5000/mockup/` removed.
+- **Requirement refs**: RQ-APP-112, RQ-APP-105, RQ-APP-077
+- **ADR refs**: ADR-APP-007 (DEC-APP-050), ADR-APP-003
+- **Acceptance Criteria**: *Given* the token file, *When* the generator runs for each theme, *Then* the dark mockups are unchanged and 24 light
+  mockups are written; *Given* a light colour changed, *When* `--check` runs for the light theme, *Then* it fails and names the mockups.
+- **Dependencies**: TASK-APP-069
+- **Assignee**: AI
+- **Verification**:
+- **Assumptions**:
+
+### TASK-APP-071: Keep the display choices in the core
+- **Tier**: M
+- **Status**: Not Started
+- **Description**: `app::DisplaySettings` (theme, scale, full screen) over `AppSettings`, with defaults and the largest scale that fits a screen.
+- **Requirement refs**: RQ-APP-109, RQ-APP-110
+- **ADR refs**: ADR-APP-007 (DEC-APP-047), ADR-APP-001 (DEC-APP-009)
+- **Acceptance Criteria**: *Given* empty settings, *Then* Dark, 1x, no full screen; *When* Light and 1.5 are set, *Then* `display.theme` =
+  `light` and `display.scale` = `1.5` are written; *Given* `display.theme` = `blue`, *Then* Dark; *Given* a screen of 1920 × 1080, *Then* 2 does
+  not fit and 1.5 is the largest scale.
+- **Dependencies**: TASK-APP-068
+- **Assignee**: AI
+- **Verification**:
+- **Assumptions**:
+
+### TASK-APP-072: Draw the views from the palette in use
+- **Tier**: L
+- **Status**: Not Started
+- **Description**: `LookAndFeel::setTheme` and `palette()`; every view reads its colours from the palette in `paint()` and `lookAndFeelChanged()`;
+  the graphs' pixels, the burgundy menu text and part titles, the knobs' face; the generator stops writing the colour constants.
+- **Requirement refs**: RQ-APP-105, RQ-APP-106, RQ-APP-004
+- **ADR refs**: ADR-APP-007 (DEC-APP-045, DEC-APP-046), ADR-APP-002 (DEC-APP-013, DEC-APP-014)
+- **Acceptance Criteria**: *Given* the application built, *When* the literal check and the tests run, *Then* they pass; *Given* the theme Dark,
+  *When* the main window is captured, *Then* it looks as before; *When* the theme becomes Light, *Then* every area is redrawn light.
+- **Dependencies**: TASK-APP-069
+- **Assignee**: AI
+- **Verification**:
+- **Assumptions**:
+
+### TASK-APP-073: Add the View menu
+- **Tier**: M
+- **Status**: Not Started
+- **Description**: The View menu (DEC-APP-049); the theme and the scale applied through the look-and-feel and `Desktop`; full screen by kiosk
+  mode, F11, Escape; the choices applied at start.
+- **Requirement refs**: RQ-APP-106, RQ-APP-107, RQ-APP-108, RQ-APP-109, RQ-APP-110
+- **ADR refs**: ADR-APP-007 (DEC-APP-046 to DEC-APP-049)
+- **Acceptance Criteria**: *Given* the application, *When* View > Light, View > 1.5x and F11 are chosen, *Then* the window is light, at 1.5x,
+  over the whole screen; *When* it is started again, *Then* it opens so.
+- **Dependencies**: TASK-APP-071, TASK-APP-072
+- **Assignee**: AI
+- **Verification**:
+- **Assumptions**:
+
+### TASK-APP-074: Capture both themes on the running application
+- **Tier**: S
+- **Status**: Not Started
+- **Description**: Captures of the main window in both themes, at 1x and 1.5x, through the `ui-automation` skill, compared with the mockups;
+  the owner's look.
+- **Requirement refs**: RQ-APP-105 to RQ-APP-108
+- **ADR refs**: ADR-APP-007
+- **Acceptance Criteria**: *Given* the captures, *When* the owner compares them with the light mockups, *Then* the owner accepts them.
+- **Dependencies**: TASK-APP-073
+- **Assignee**: Human
+- **Verification**: N/A (Tier S)
+- **Assumptions**:
