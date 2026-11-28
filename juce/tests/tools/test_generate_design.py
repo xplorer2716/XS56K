@@ -148,7 +148,7 @@ class WritingTheDocumentTables(unittest.TestCase):
         self.gen = load_script()
 
     def test_given_the_markers_when_the_tables_are_written_then_only_their_content_changes(self):
-        sections = self.gen.render_doc_sections(MINIMAL, self.gen.resolve_all(MINIMAL))
+        sections = self.gen.render_doc_sections(MINIMAL)
         text = self.gen.replace_sections(DOC, sections)
         self.assertTrue(text.startswith("# Doc\n"))
         self.assertIn("`colour.grey.950` | `#000000`", text)
@@ -156,10 +156,89 @@ class WritingTheDocumentTables(unittest.TestCase):
         self.assertNotIn("\nold\n", text)
 
     def test_given_a_document_without_a_marker_when_the_tables_are_written_then_it_fails_and_names_it(self):
-        sections = self.gen.render_doc_sections(MINIMAL, self.gen.resolve_all(MINIMAL))
+        sections = self.gen.render_doc_sections(MINIMAL)
         with self.assertRaises(self.gen.TokenError) as raised:
             self.gen.replace_sections("# Doc\n", sections)
         self.assertIn("global-colours", str(raised.exception))
+
+
+THEMED = {
+    "themes": ["dark", "light"],
+    "global": {"colour.grey.950": "#000000", "colour.grey.100": "#FFFFFF", "colour.beige": "#DCD8CD", "colour.ink": "#222120",
+               "size.stroke.thin": 2, "size.stroke.thick": 3, "size.space.1": 4},
+    "semantic": {"colour.surface.base": {"alias": {"dark": "colour.grey.950", "light": "colour.beige"}, "use": "background"},
+                 "colour.text.primary": {"alias": {"dark": "colour.grey.100", "light": "colour.ink"}, "use": "text"},
+                 "stroke.graph": {"alias": {"dark": "size.stroke.thick", "light": "size.stroke.thin"}, "use": "curves"},
+                 "space.edge": {"alias": "size.space.1", "use": "edge"}},
+    "component": {"row.text": "colour.text.primary", "graph.line.width": "stroke.graph", "row.gap": "size.space.1"},
+    "contrast": {"minimum": 4.5, "text": ["colour.text.primary"], "on": ["colour.surface.base"], "pairs": []},
+}
+
+
+class WritingThemes(unittest.TestCase):
+    """Two themes from one token file. [TASK-APP-069, RQ-APP-105, RQ-APP-111, ADR-APP-007 (DEC-APP-044, DEC-APP-045)]"""
+
+    def setUp(self):
+        self.gen = load_script()
+
+    def test_given_a_semantic_token_with_a_dark_and_a_light_alias_when_resolved_per_theme_then_each_theme_has_its_value(self):
+        self.assertEqual(self.gen.resolve_all(THEMED, "dark")["row.text"], "#FFFFFF")
+        self.assertEqual(self.gen.resolve_all(THEMED, "light")["row.text"], "#222120")
+        self.assertEqual(self.gen.resolve_all(THEMED)["row.text"], "#FFFFFF")  # the first theme by default
+        self.assertEqual(self.gen.resolve_all(THEMED, "light")["row.gap"], 4)
+
+    def test_given_an_alias_missing_a_theme_or_an_unknown_theme_when_resolved_then_it_fails_and_names_the_token_and_the_theme(self):
+        data = copy.deepcopy(THEMED)
+        data["semantic"]["colour.text.primary"]["alias"] = {"dark": "colour.grey.100"}
+        with self.assertRaises(self.gen.TokenError) as raised:
+            self.gen.resolve_all(data, "dark")
+        self.assertIn("colour.text.primary", str(raised.exception))
+        self.assertIn("light", str(raised.exception))
+        with self.assertRaises(self.gen.TokenError) as raised:
+            self.gen.resolve_all(THEMED, "blue")
+        self.assertIn("blue", str(raised.exception))
+
+    def test_given_two_themes_when_the_header_is_written_then_it_holds_a_palette_per_theme_and_no_themed_size_constant(self):
+        header = self.gen.render_header(THEMED, self.gen.resolve_all(THEMED))
+        self.assertNotIn("kGraphLineWidth", header)
+        self.assertNotIn("kStrokeGraph", header)
+        self.assertIn("struct Palette", header)
+        self.assertIn("    std::uint32_t colourSurfaceBase;", header)
+        self.assertIn("    float graphLineWidth;", header)
+        self.assertIn("enum class Theme\n    {\n        Dark,\n        Light,\n    };", header)
+        self.assertIn("inline constexpr Palette kPaletteDark{", header)
+        self.assertIn("        .rowText = 0xFFFFFFFF,", header)
+        self.assertIn("inline constexpr Palette kPaletteLight{", header)
+        self.assertIn("        .rowText = 0xFF222120,", header)
+        self.assertIn("        .graphLineWidth = 2.0f,", header)
+        self.assertIn("constexpr const Palette& palette(Theme theme) noexcept", header)
+        self.assertIn('inline constexpr std::array<std::string_view, 2> kThemeKeys{"dark", "light"};', header)
+        self.assertIn("constexpr float kSpaceEdge = 4.0f;", header)
+
+    def test_given_a_light_text_too_close_to_its_surface_when_the_themes_are_checked_then_the_theme_and_the_pair_are_named(self):
+        data = copy.deepcopy(THEMED)
+        data["global"]["colour.ink"] = "#B0B0B0"
+        failures = self.gen.theme_contrast_failures(data)
+        self.assertEqual(len(failures), 1)
+        self.assertIn("light", failures[0])
+        self.assertIn("colour.text.primary", failures[0])
+        self.assertEqual(self.gen.theme_contrast_failures(THEMED), [])
+
+    def test_given_two_themes_when_the_tables_are_written_then_each_theme_has_its_column(self):
+        sections = self.gen.render_doc_sections(THEMED)
+        self.assertIn("| Token | Dark | Light | Use |", sections["semantic-colours"])
+        self.assertIn("| `colour.text.primary` | `colour.grey.100` | `colour.ink` | text |", sections["semantic-colours"])
+        self.assertIn("| Theme | Text | On | Ratio |", sections["contrast"])
+        self.assertIn("| light | `colour.text.primary` | `colour.surface.base` |", sections["contrast"])
+
+    def test_given_the_project_token_file_when_checked_then_both_themes_resolve_and_reach_the_contrast(self):
+        data = json.loads(TOKENS.read_text(encoding="utf-8"))
+        self.assertEqual(data["themes"], ["dark", "light"])
+        self.assertEqual(self.gen.theme_contrast_failures(data), [])
+        dark, light = self.gen.resolve_all(data, "dark"), self.gen.resolve_all(data, "light")
+        self.assertEqual(dark["menu.text"], dark["colour.text.primary"])
+        self.assertEqual(light["menu.text"], "#8A2431")
+        self.assertEqual(dark["graph.pixel.gap"], dark["envelope.surface"])  # no grid in the dark theme
 
 
 LAYOUT = {

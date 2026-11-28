@@ -76,7 +76,7 @@ namespace
         hard.handle = 0;
         hard.name = "HD1";
         hard.type = 1;
-        hard.format = format;
+        hard.format = static_cast<std::uint8_t>(format);
         hard.writable = true;
         hard.freeBytes = 1000000;
         hard.rootFolder.subFolders = {kit};

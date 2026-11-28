@@ -91,32 +91,68 @@ no theme. The tables below are written for each theme.
 | `colour.yellow.300` | `#F2C94C` |
 | `colour.red.300` | `#F47A74` |
 | `colour.green.300` | `#6CCB7A` |
+| `colour.frame.500` | `#B8B3A7` |
+| `colour.panel.beige` | `#DCD8CD` |
+| `colour.cream.100` | `#F3EFE4` |
+| `colour.cream.200` | `#ECE4CD` |
+| `colour.ink.900` | `#222120` |
+| `colour.ink.700` | `#4F4B45` |
+| `colour.ink.500` | `#8E897F` |
+| `colour.ink.400` | `#A29D92` |
+| `colour.keypad.600` | `#285795` |
+| `colour.lcd.700` | `#363B9E` |
+| `colour.burgundy.700` | `#8A2431` |
+| `colour.teal.700` | `#175F57` |
+| `colour.orange.700` | `#8F4708` |
+| `colour.amber.700` | `#6E4F00` |
+| `colour.red.700` | `#A8232A` |
+| `colour.green.700` | `#22622E` |
+| `colour.akai.red` | `#7A1A20` |
+| `colour.graph.blue` | `#3E4A86` |
+| `colour.graph.gap` | `#343E73` |
+| `colour.graph.cream` | `#F4EFDF` |
+| `colour.graph.keypad` | `#9CCBF5` |
+| `colour.graph.mint` | `#86E3CF` |
+| `colour.graph.orange` | `#F7B35E` |
+| `colour.graph.lavender` | `#C3C6F7` |
+| `colour.graph.grey` | `#DCD8CD` |
 <!-- END GENERATED: global-colours -->
 
 **Semantic roles:**
 
 <!-- BEGIN GENERATED: semantic-colours -->
-| Token | Aliases | Use |
-|---|---|---|
-| `colour.surface.base` | `colour.grey.950` | window background, between panels |
-| `colour.surface.panel` | `colour.grey.850` | panels (browser, memory view, edit panel groups) |
-| `colour.surface.recessed` | `colour.grey.900` | inputs, lists, value boxes, graph backgrounds |
-| `colour.surface.raised` | `colour.grey.800` | hovered rows, buttons, dialogs |
-| `colour.border.default` | `colour.grey.700` | panel and control outlines, separators |
-| `colour.text.primary` | `colour.grey.100` | values, names |
-| `colour.text.secondary` | `colour.grey.300` | labels (upper case), captions |
-| `colour.text.disabled` | `colour.grey.500` | disabled controls and their labels |
-| `colour.accent.default` | `colour.violet.300` | selection, focus, current tab |
-| `colour.role.sample` | `colour.violet.300` | samples, zones, sample assignment |
-| `colour.role.modulation` | `colour.teal.300` | envelopes, LFOs, modulation sources |
-| `colour.role.filter` | `colour.amber.300` | filter and its envelope |
-| `colour.role.amp` | `colour.blue.300` | amplitude: the amp envelope and the levels |
-| `colour.role.general` | `colour.grey.300` | parameters of no colour-coded family (output, MIDI/tune, pitch bend) |
-| `colour.status.active` | `colour.yellow.300` | on, current item of a list, a switch that is on |
-| `colour.status.success` | `colour.green.300` | connected |
-| `colour.status.error` | `colour.red.300` | failed, refused, lost connection |
-| `colour.status.destructive` | `colour.red.300` | the confirm button of a destructive action |
-| `colour.status.pending` | `colour.grey.300` | value sent and not yet read back |
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `colour.surface.base` | `colour.grey.950` | `colour.frame.500` | window background, between panels (light: the rack frame) |
+| `colour.surface.panel` | `colour.grey.850` | `colour.panel.beige` | panels (browser, memory view, edit panel groups), menu bar, status bar |
+| `colour.surface.recessed` | `colour.grey.900` | `colour.cream.100` | inputs, lists, value boxes |
+| `colour.surface.raised` | `colour.grey.800` | `colour.cream.200` | hovered rows, buttons, dialogs (light: the cream keys) |
+| `colour.surface.knob` | `colour.grey.900` | `colour.cream.200` | a knob's face (light: the cream of the dialogs and of the selected row) |
+| `colour.surface.graph` | `colour.grey.900` | `colour.graph.blue` | where curves are drawn: envelopes, filter shapes (light: a calm LCD blue) |
+| `colour.surface.graphGap` | `colour.grey.900` | `colour.graph.gap` | the thin gaps between the graph's pixels (dark: the graph's own surface, no grid) |
+| `colour.border.default` | `colour.grey.700` | `colour.ink.500` | panel and control outlines, separators |
+| `colour.text.primary` | `colour.grey.100` | `colour.ink.900` | values, names |
+| `colour.text.secondary` | `colour.grey.300` | `colour.ink.700` | labels (upper case), captions |
+| `colour.text.disabled` | `colour.grey.500` | `colour.ink.400` | disabled controls and their labels |
+| `colour.text.menu` | `colour.grey.100` | `colour.burgundy.700` | the menu bar's text (light: the S5000 logo's burgundy) |
+| `colour.text.section` | `colour.grey.300` | `colour.burgundy.700` | the titles of the parts: Disks, Memory and its kinds, the editor's groups |
+| `colour.accent.default` | `colour.violet.300` | `colour.keypad.600` | selection, focus, current tab |
+| `colour.role.sample` | `colour.violet.300` | `colour.keypad.600` | samples, zones, sample assignment |
+| `colour.role.modulation` | `colour.teal.300` | `colour.teal.700` | envelopes, LFOs, modulation sources |
+| `colour.role.filter` | `colour.amber.300` | `colour.orange.700` | filter and its envelope |
+| `colour.role.amp` | `colour.blue.300` | `colour.lcd.700` | amplitude: the amp envelope and the levels |
+| `colour.role.general` | `colour.grey.300` | `colour.ink.700` | parameters of no colour-coded family (output, MIDI/tune, pitch bend) |
+| `colour.graph.sample` | `colour.violet.300` | `colour.graph.keypad` | a sample family's curve on the graph's surface |
+| `colour.graph.modulation` | `colour.teal.300` | `colour.graph.mint` | a modulation family's curve |
+| `colour.graph.filter` | `colour.amber.300` | `colour.graph.orange` | a filter family's curve |
+| `colour.graph.amp` | `colour.blue.300` | `colour.graph.lavender` | an amplitude family's curve |
+| `colour.graph.general` | `colour.grey.300` | `colour.graph.grey` | a curve of no colour-coded family |
+| `colour.graph.handle` | `colour.grey.100` | `colour.graph.cream` | the breakpoints of a curve |
+| `colour.status.active` | `colour.yellow.300` | `colour.amber.700` | on, current item of a list, a switch that is on |
+| `colour.status.success` | `colour.green.300` | `colour.green.700` | connected |
+| `colour.status.error` | `colour.red.300` | `colour.red.700` | failed, refused, lost connection |
+| `colour.status.destructive` | `colour.red.300` | `colour.akai.red` | the confirm button of a destructive action |
+| `colour.status.pending` | `colour.grey.300` | `colour.ink.700` | value sent and not yet read back |
 <!-- END GENERATED: semantic-colours -->
 
 Which role a parameter takes is a property of the parameter (its family), not of the tab it is shown in: a tab may mix roles (RQ-APP-056).
@@ -293,45 +329,80 @@ Which role a parameter takes is a property of the parameter (its family), not of
 - **Contrast** (WCAG 2.x formula, computed by `generate_design.py` from the token file, which fails under 4.5 : 1):
 
 <!-- BEGIN GENERATED: contrast -->
-| Text | On | Ratio |
-|---|---|---|
-| `colour.text.primary` | `colour.surface.base` | 14.45 |
-| `colour.text.primary` | `colour.surface.panel` | 11.98 |
-| `colour.text.primary` | `colour.surface.recessed` | 13.64 |
-| `colour.text.primary` | `colour.surface.raised` | 10.21 |
-| `colour.text.secondary` | `colour.surface.base` | 7.37 |
-| `colour.text.secondary` | `colour.surface.panel` | 6.11 |
-| `colour.text.secondary` | `colour.surface.recessed` | 6.95 |
-| `colour.text.secondary` | `colour.surface.raised` | 5.21 |
-| `colour.role.sample` | `colour.surface.base` | 6.79 |
-| `colour.role.sample` | `colour.surface.panel` | 5.63 |
-| `colour.role.sample` | `colour.surface.recessed` | 6.41 |
-| `colour.role.sample` | `colour.surface.raised` | 4.80 |
-| `colour.role.modulation` | `colour.surface.base` | 9.11 |
-| `colour.role.modulation` | `colour.surface.panel` | 7.55 |
-| `colour.role.modulation` | `colour.surface.recessed` | 8.60 |
-| `colour.role.modulation` | `colour.surface.raised` | 6.43 |
-| `colour.role.filter` | `colour.surface.base` | 8.29 |
-| `colour.role.filter` | `colour.surface.panel` | 6.87 |
-| `colour.role.filter` | `colour.surface.recessed` | 7.82 |
-| `colour.role.filter` | `colour.surface.raised` | 5.86 |
-| `colour.role.amp` | `colour.surface.base` | 7.50 |
-| `colour.role.amp` | `colour.surface.panel` | 6.22 |
-| `colour.role.amp` | `colour.surface.recessed` | 7.08 |
-| `colour.role.amp` | `colour.surface.raised` | 5.30 |
-| `colour.status.active` | `colour.surface.base` | 10.74 |
-| `colour.status.active` | `colour.surface.panel` | 8.90 |
-| `colour.status.active` | `colour.surface.recessed` | 10.14 |
-| `colour.status.active` | `colour.surface.raised` | 7.59 |
-| `colour.status.error` | `colour.surface.base` | 6.40 |
-| `colour.status.error` | `colour.surface.panel` | 5.30 |
-| `colour.status.error` | `colour.surface.recessed` | 6.04 |
-| `colour.status.error` | `colour.surface.raised` | 4.52 |
-| `colour.status.success` | `colour.surface.base` | 8.49 |
-| `colour.status.success` | `colour.surface.panel` | 7.04 |
-| `colour.status.success` | `colour.surface.recessed` | 8.01 |
-| `colour.status.success` | `colour.surface.raised` | 6.00 |
-| `button.destructive.text` | `button.destructive.surface` | 6.40 |
+| Theme | Text | On | Ratio |
+|---|---|---|---|
+| dark | `colour.text.primary` | `colour.surface.panel` | 11.98 |
+| dark | `colour.text.primary` | `colour.surface.recessed` | 13.64 |
+| dark | `colour.text.primary` | `colour.surface.raised` | 10.21 |
+| dark | `colour.text.secondary` | `colour.surface.panel` | 6.11 |
+| dark | `colour.text.secondary` | `colour.surface.recessed` | 6.95 |
+| dark | `colour.text.secondary` | `colour.surface.raised` | 5.21 |
+| dark | `colour.role.sample` | `colour.surface.panel` | 5.63 |
+| dark | `colour.role.sample` | `colour.surface.recessed` | 6.41 |
+| dark | `colour.role.sample` | `colour.surface.raised` | 4.80 |
+| dark | `colour.role.modulation` | `colour.surface.panel` | 7.55 |
+| dark | `colour.role.modulation` | `colour.surface.recessed` | 8.60 |
+| dark | `colour.role.modulation` | `colour.surface.raised` | 6.43 |
+| dark | `colour.role.filter` | `colour.surface.panel` | 6.87 |
+| dark | `colour.role.filter` | `colour.surface.recessed` | 7.82 |
+| dark | `colour.role.filter` | `colour.surface.raised` | 5.86 |
+| dark | `colour.role.amp` | `colour.surface.panel` | 6.22 |
+| dark | `colour.role.amp` | `colour.surface.recessed` | 7.08 |
+| dark | `colour.role.amp` | `colour.surface.raised` | 5.30 |
+| dark | `colour.status.active` | `colour.surface.panel` | 8.90 |
+| dark | `colour.status.active` | `colour.surface.recessed` | 10.14 |
+| dark | `colour.status.active` | `colour.surface.raised` | 7.59 |
+| dark | `colour.status.error` | `colour.surface.panel` | 5.30 |
+| dark | `colour.status.error` | `colour.surface.recessed` | 6.04 |
+| dark | `colour.status.error` | `colour.surface.raised` | 4.52 |
+| dark | `colour.status.success` | `colour.surface.panel` | 7.04 |
+| dark | `colour.status.success` | `colour.surface.recessed` | 8.01 |
+| dark | `colour.status.success` | `colour.surface.raised` | 6.00 |
+| dark | `button.destructive.text` | `button.destructive.surface` | 6.40 |
+| dark | `menu.text` | `colour.surface.panel` | 11.98 |
+| dark | `section.title` | `colour.surface.panel` | 6.11 |
+| dark | `graph.line.sample` | `envelope.surface` | 6.41 |
+| dark | `graph.line.modulation` | `envelope.surface` | 8.60 |
+| dark | `graph.line.filter` | `envelope.surface` | 7.82 |
+| dark | `graph.line.amp` | `envelope.surface` | 7.08 |
+| dark | `graph.line.general` | `envelope.surface` | 6.95 |
+| dark | `envelope.handle` | `envelope.surface` | 13.64 |
+| light | `colour.text.primary` | `colour.surface.panel` | 11.29 |
+| light | `colour.text.primary` | `colour.surface.recessed` | 13.99 |
+| light | `colour.text.primary` | `colour.surface.raised` | 12.66 |
+| light | `colour.text.secondary` | `colour.surface.panel` | 6.08 |
+| light | `colour.text.secondary` | `colour.surface.recessed` | 7.54 |
+| light | `colour.text.secondary` | `colour.surface.raised` | 6.82 |
+| light | `colour.role.sample` | `colour.surface.panel` | 5.11 |
+| light | `colour.role.sample` | `colour.surface.recessed` | 6.33 |
+| light | `colour.role.sample` | `colour.surface.raised` | 5.73 |
+| light | `colour.role.modulation` | `colour.surface.panel` | 5.25 |
+| light | `colour.role.modulation` | `colour.surface.recessed` | 6.50 |
+| light | `colour.role.modulation` | `colour.surface.raised` | 5.89 |
+| light | `colour.role.filter` | `colour.surface.panel` | 4.80 |
+| light | `colour.role.filter` | `colour.surface.recessed` | 5.95 |
+| light | `colour.role.filter` | `colour.surface.raised` | 5.38 |
+| light | `colour.role.amp` | `colour.surface.panel` | 6.48 |
+| light | `colour.role.amp` | `colour.surface.recessed` | 8.03 |
+| light | `colour.role.amp` | `colour.surface.raised` | 7.27 |
+| light | `colour.status.active` | `colour.surface.panel` | 5.30 |
+| light | `colour.status.active` | `colour.surface.recessed` | 6.57 |
+| light | `colour.status.active` | `colour.surface.raised` | 5.95 |
+| light | `colour.status.error` | `colour.surface.panel` | 5.02 |
+| light | `colour.status.error` | `colour.surface.recessed` | 6.22 |
+| light | `colour.status.error` | `colour.surface.raised` | 5.63 |
+| light | `colour.status.success` | `colour.surface.panel` | 5.17 |
+| light | `colour.status.success` | `colour.surface.recessed` | 6.40 |
+| light | `colour.status.success` | `colour.surface.raised` | 5.80 |
+| light | `button.destructive.text` | `button.destructive.surface` | 5.03 |
+| light | `menu.text` | `colour.surface.panel` | 6.20 |
+| light | `section.title` | `colour.surface.panel` | 6.20 |
+| light | `graph.line.sample` | `envelope.surface` | 4.85 |
+| light | `graph.line.modulation` | `envelope.surface` | 5.50 |
+| light | `graph.line.filter` | `envelope.surface` | 4.57 |
+| light | `graph.line.amp` | `envelope.surface` | 5.04 |
+| light | `graph.line.general` | `envelope.surface` | 5.83 |
+| light | `envelope.handle` | `envelope.surface` | 7.22 |
 <!-- END GENERATED: contrast -->
 
   Every pair used for text is at least 4.5 : 1. `text.disabled` (2.3 to 3.3) is used only for inactive controls, which WCAG exempts.

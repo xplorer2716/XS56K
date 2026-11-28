@@ -40,7 +40,7 @@ This plan implements the tasks in the format specified below.
 
 ### TASK-APP-069: Generate the palettes of both themes
 - **Tier**: L
-- **Status**: Not Started
+- **Status**: Done
 - **Description**: `tokens.json` gets the light palette and per-theme semantic aliases (DEC-APP-044); `generate_design.py` resolves each theme,
   checks the contrast of each, writes `struct Palette`, `kPaletteDark`, `kPaletteLight`, `palette(Theme)` and the document's tables per theme
   (DEC-APP-045). Until TASK-APP-072, it also writes the dark colour constants, so that the application builds.
@@ -51,8 +51,16 @@ This plan implements the tasks in the format specified below.
   the token file, *Then* every dark palette colour equals the colour before this task.
 - **Dependencies**: TASK-APP-068
 - **Assignee**: AI
-- **Verification**:
-- **Assumptions**:
+- **Verification**: `test_generate_design.py` 42/42, 6 new written first (red: per-theme alias refused as a value): per-theme values, a missing
+  theme named, palette struct and instances, light contrast failure named with its theme, a column per theme; the 136 tokens of the old file
+  resolve to the same values in the new dark theme (0 differ); `generate_design.py --check` and `generate_mockups.py --check` (24 dark mockups
+  unchanged) pass; MSVC Debug build of `XS56KApp` and `xs56k_app_tests`; `xs56k_app_tests` 118 cases / 1798 assertions, `[design]` 3 cases
+  (new: dark and light palettes, theme keys); `ctest -R app` 49/49; tidy: 29 sources, 38 findings, all in lambdas and functions of earlier
+  tasks (`bugprone-exception-escape`, `EditView::update` complexity), none from this task; IDE Sonar on `generate_design.py`: fixed (complexity,
+  a repeated literal, an unused parameter).
+- **Assumptions**: the panels' radius stays 6 in both themes (the trial used 4; sizes are shared, DEC-APP-044); the menu bar's weight and the
+  curves' width are themed tokens in the palette (`menu.font.weight`, `graph.line.width`); `SaveTests.cpp` line 79 casts to `uint8_t` (MSVC
+  C4244 as error, outside this task, blocked the Windows build).
 
 ### TASK-APP-070: Draw the mockups of both themes
 - **Tier**: M

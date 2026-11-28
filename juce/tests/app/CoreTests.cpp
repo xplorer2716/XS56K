@@ -248,8 +248,31 @@ TEST_CASE("Given the token module, Then a boundary between the areas is drawn in
           "dragged [RQ-APP-008, RQ-APP-005, ADR-APP-002 (DEC-APP-022), TASK-APP-031]",
           "[app][design]")
 {
-    CHECK(app::tokens::kResizerBar == app::tokens::kColourSurfaceBase);
-    CHECK(app::tokens::kResizerBarActive == app::tokens::kColourAccentDefault);
+    for (const auto theme : {app::tokens::Theme::Dark, app::tokens::Theme::Light})
+    {
+        const auto& colours = app::tokens::palette(theme);
+        CHECK(colours.resizerBar == colours.colourSurfaceBase);
+        CHECK(colours.resizerBarActive == colours.colourAccentDefault);
+    }
+}
+
+TEST_CASE("Given the token module, When a theme's palette is read, Then each theme has its own colours and the dark one is the first look "
+          "[RQ-APP-105, ADR-APP-007 (DEC-APP-045), TASK-APP-069]",
+          "[app][design]")
+{
+    constexpr std::uint32_t FIRST_PANEL = 0xFF2A2B30;  // colour.grey.850, the dark panels before the light theme
+    constexpr std::uint32_t LOGO_BURGUNDY = 0xFF8A2431;  // colour.burgundy.700
+    const auto& dark = app::tokens::palette(app::tokens::Theme::Dark);
+    const auto& light = app::tokens::palette(app::tokens::Theme::Light);
+    CHECK(dark.colourSurfacePanel == FIRST_PANEL);
+    CHECK(light.colourSurfacePanel != dark.colourSurfacePanel);
+    CHECK(light.menuText == LOGO_BURGUNDY);
+    CHECK(light.sectionTitle == LOGO_BURGUNDY);
+    CHECK(dark.menuText == dark.colourTextPrimary);
+    CHECK(dark.graphPixelGap == dark.envelopeSurface);  // no grid in the dark theme
+    CHECK(light.graphLineWidth < dark.graphLineWidth);
+    CHECK(app::tokens::kThemeKeys[0] == "dark");
+    CHECK(app::tokens::kThemeKeys[1] == "light");
 }
 
 namespace

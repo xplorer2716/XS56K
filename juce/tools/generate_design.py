@@ -49,15 +49,44 @@ BEGIN_MARKER = "<!-- BEGIN GENERATED: {} -->"
 END_MARKER = "<!-- END GENERATED: {} -->"
 
 
+DEFAULT_THEME = "dark"
+# Until the views read the palette (TASK-APP-072), the colour tokens are also written as constants of the first theme, so that the
+# application builds. [TASK-APP-069, ADR-APP-007 (DEC-APP-045)]
+LEGACY_COLOUR_CONSTANTS = True
+CLOSE_BLOCK = "    };"  # the end of an enum, a struct or an initialiser of the generated header
+
+
 class TokenError(Exception):
     """A token file that cannot be turned into constants: the message names the token."""
 
 
-def alias_of(tier, entry):
-    """The name a semantic or component entry aliases."""
+def themes_of(data):
+    """The themes a token file declares, the first being the default; a file of one theme may say `"theme": "<name>"`.
+    [RQ-APP-105, ADR-APP-007 (DEC-APP-044)]"""
+    if "themes" in data:
+        return list(data["themes"])
+    return [data.get("theme", DEFAULT_THEME)]
+
+
+def alias_of(tier, entry, theme=None):
+    """The name a semantic or component entry aliases (in a theme, for a semantic alias that holds one name per theme). [DEC-APP-044]"""
     if tier == "semantic" and isinstance(entry, dict):
-        return entry.get("alias")
+        alias = entry.get("alias")
+        if isinstance(alias, dict) and theme is not None:
+            return alias.get(theme)
+        return alias
     return entry
+
+
+def themed_alias(name, entry, theme, themes):
+    """The alias of a semantic entry for a theme, refusing a per-theme alias that does not name every declared theme."""
+    alias = entry.get("alias") if isinstance(entry, dict) else entry
+    if isinstance(alias, dict):
+        if sorted(alias) != sorted(themes):
+            missing = sorted(set(themes) - set(alias)) or sorted(set(alias) - set(themes))
+            raise TokenError(f"the semantic token {name} gives aliases for {sorted(alias)}, not for the themes {themes}: {missing}")
+        return alias[theme]
+    return alias
 
 
 def tier_of(data):
@@ -71,11 +100,29 @@ def tier_of(data):
     return tiers
 
 
-def resolve_all(data):
-    """The global value every token resolves to, by name. Raises TokenError naming the faulty token."""
+ALLOWED_TARGETS = {"semantic": ("global",), "component": ("semantic", "global")}
+
+
+def checked_target(tiers, tier, name, target):
+    """The token an alias names, refusing a value, a missing token or a tier an alias may not name."""
+    if not isinstance(target, str) or target not in tiers:
+        raise TokenError(f"the {tier} token {name} holds a value or a missing alias ({target!r}); only global tokens hold values")
+    if tiers[target] not in ALLOWED_TARGETS[tier] and tiers[target] != tier:
+        raise TokenError(f"the {tier} token {name} aliases the {tiers[target]} token {target}")
+    if tier == "semantic" and tiers[target] not in ("global", "semantic"):
+        raise TokenError(f"the semantic token {name} aliases {target}, which is not a global token")
+    return target
+
+
+def resolve_all(data, theme=None):
+    """The global value every token resolves to in a theme (the first one by default), by name. Raises TokenError naming the faulty
+    token or the unknown theme. [RQ-APP-002, RQ-APP-105, DEC-APP-044]"""
+    themes = themes_of(data)
+    theme = themes[0] if theme is None else theme
+    if theme not in themes:
+        raise TokenError(f"the token file has no theme {theme}; its themes are {themes}")
     tiers = tier_of(data)
     resolved = dict(data.get("global", {}))
-    allowed_targets = {"semantic": ("global",), "component": ("semantic", "global")}
 
     def resolve(name, trail):
         if name in resolved:
@@ -85,13 +132,8 @@ def resolve_all(data):
         tier = tiers.get(name)
         if tier is None:
             raise TokenError(f"{trail[-1] if trail else name} aliases {name}, which is not a token")
-        target = alias_of(tier, data[tier][name])
-        if not isinstance(target, str) or target not in tiers:
-            raise TokenError(f"the {tier} token {name} holds a value or a missing alias ({target!r}); only global tokens hold values")
-        if tiers[target] not in allowed_targets[tier] and tiers[target] != tier:
-            raise TokenError(f"the {tier} token {name} aliases the {tiers[target]} token {target}")
-        if tier == "semantic" and tiers[target] != "global" and tiers[target] != "semantic":
-            raise TokenError(f"the semantic token {name} aliases {target}, which is not a global token")
+        entry = data[tier][name]
+        target = checked_target(tiers, tier, name, themed_alias(name, entry, theme, themes) if tier == "semantic" else entry)
         value = resolve(target, trail + [name])
         resolved[name] = value
         return value
@@ -151,21 +193,101 @@ def cpp_constant(name, value):
     return f"constexpr float {identifier} = {float(value)!r}f;"
 
 
-def target_name(data, name):
-    """The token a constant is resolved from, for its comment."""
+def target_name(data, name, theme=None):
+    """The token a constant is resolved from (in a theme), for its comment."""
     for tier in ("semantic", "component"):
         if name in data.get(tier, {}):
-            return alias_of(tier, data[tier][name])
+            return alias_of(tier, data[tier][name], theme)
     return None
 
 
+def is_colour(value):
+    return isinstance(value, str) and COLOUR_PATTERN.match(value) is not None
+
+
+def themed_names(data, by_theme):
+    """The semantic and component tokens of the palette: every colour, and every other token whose value differs between themes.
+    [RQ-APP-105, ADR-APP-007 (DEC-APP-045)]"""
+    first = next(iter(by_theme.values()))
+    names = []
+    for tier in ("semantic", "component"):
+        for name in data.get(tier, {}):
+            values = [resolved[name] for resolved in by_theme.values()]
+            if is_colour(first[name]) or any(value != values[0] for value in values):
+                names.append(name)
+    return names
+
+
+def cpp_member(name):
+    """`colour.surface.panel` -> `colourSurfacePanel`: the palette's member of a token."""
+    identifier = cpp_name(name)[1:]
+    return identifier[:1].lower() + identifier[1:]
+
+
+def cpp_typed_value(name, value):
+    """The C++ type and initialiser of a palette member."""
+    if is_colour(value):
+        return "std::uint32_t", f"0x{OPAQUE_ALPHA | int(value[1:], 16):08X}"
+    if isinstance(value, str):
+        return "std::string_view", f'"{value}"'
+    if name.startswith("motion."):
+        return "std::chrono::milliseconds", f"std::chrono::milliseconds{{{int(value)}}}"
+    if isinstance(value, int) and "weight" in name:
+        return "int", str(value)
+    return "float", f"{float(value)!r}f"
+
+
+def render_constants(data, resolved, themed):
+    """The tokens written as constants: every token of no theme; while LEGACY_COLOUR_CONSTANTS, every colour too."""
+    lines = []
+    for tier in TIERS:
+        lines.append(f"    // {tier} tokens")
+        for name in data.get(tier, {}):
+            if is_colour(resolved[name]) and not LEGACY_COLOUR_CONSTANTS:
+                continue
+            if name in themed and not is_colour(resolved[name]):
+                continue
+            comment = f"  // {name}" if tier == "global" else f"  // {name} -> {target_name(data, name, themes_of(data)[0])}"
+            lines.append("    " + cpp_constant(name, resolved[name]) + comment)
+        lines.append("")
+    return lines
+
+
+def render_palettes(data, by_theme, themed):
+    """The themes, the palette struct and one constexpr palette per theme. [RQ-APP-105, ADR-APP-007 (DEC-APP-045)]"""
+    themes = list(by_theme)
+    first = by_theme[themes[0]]
+    keys = ", ".join(f'"{theme}"' for theme in themes)
+    lines = ["    // the palette of each theme [RQ-APP-105, ADR-APP-007 (DEC-APP-045)]", "    enum class Theme", "    {"]
+    lines += [f"        {theme.capitalize()}," for theme in themes]
+    lines += [CLOSE_BLOCK, "", f"    inline constexpr std::array<std::string_view, {len(themes)}> kThemeKeys{{{keys}}};", "",
+              "    struct Palette", "    {"]
+    lines += [f"        {cpp_typed_value(name, first[name])[0]} {cpp_member(name)};  // {name}" for name in themed]
+    lines += [CLOSE_BLOCK, ""]
+    for theme in themes:
+        lines.append(f"    inline constexpr Palette kPalette{theme.capitalize()}{{")
+        for name in themed:
+            comment = f"{name} -> {target_name(data, name, theme)}"
+            lines.append(f"        .{cpp_member(name)} = {cpp_typed_value(name, by_theme[theme][name])[1]},  // {comment}")
+        lines += [CLOSE_BLOCK, ""]
+    lines += ["    constexpr const Palette& palette(Theme theme) noexcept", "    {"]
+    for theme in themes[1:]:
+        lines += [f"        if (theme == Theme::{theme.capitalize()})", f"            return kPalette{theme.capitalize()};"]
+    lines += [f"        return kPalette{themes[0].capitalize()};", "    }"]
+    return lines
+
+
 def render_header(data, resolved):
+    by_theme = {theme: resolve_all(data, theme) for theme in themes_of(data)}
+    themed = themed_names(data, by_theme)
     lines = [
         "// GENERATED by juce/tools/generate_design.py from juce/app/design/tokens.json: do not edit by hand.",
-        "// The design system's token module: global, semantic and component tokens as constants, no JUCE.",
-        "// [RQ-APP-002, ADR-APP-002 (DEC-APP-011, DEC-APP-012), agnos-process/1.requirements/DESIGN-SYSTEM-APP.md]",
+        "// The design system's token module: the tokens of no theme as constants, the colours of each theme as a palette, no JUCE.",
+        "// [RQ-APP-002, RQ-APP-105, ADR-APP-002 (DEC-APP-011, DEC-APP-012), ADR-APP-007 (DEC-APP-045),",
+        "//  agnos-process/1.requirements/DESIGN-SYSTEM-APP.md]",
         "#pragma once",
         "",
+        "#include <array>",
         "#include <chrono>",
         "#include <cstdint>",
         "#include <string_view>",
@@ -173,25 +295,49 @@ def render_header(data, resolved):
         "namespace app::tokens",
         "{",
     ]
-    for tier in TIERS:
-        lines.append(f"    // {tier} tokens")
-        for name in data.get(tier, {}):
-            comment = f"  // {name}" if tier == "global" else f"  // {name} -> {target_name(data, name)}"
-            lines.append("    " + cpp_constant(name, resolved[name]) + comment)
-        lines.append("")
+    lines += render_constants(data, resolved, themed)
+    lines += render_palettes(data, by_theme, themed)
     lines.append("}")
     return "\n".join(lines) + "\n"
 
 
-def render_doc_sections(data, resolved):
-    colours = [(name, value) for name, value in data.get("global", {}).items() if isinstance(value, str) and COLOUR_PATTERN.match(value)]
-    global_table = ["| Token | Value |", "|---|---|"] + [f"| `{name}` | `{value}` |" for name, value in colours]
-    semantic_table = ["| Token | Aliases | Use |", "|---|---|---|"]
+def theme_contrast_failures(data):
+    """One failure line, naming its theme, per listed pair under the minimum in any theme. [RQ-APP-111, DEC-APP-044]"""
+    failures = []
+    for theme in themes_of(data):
+        _, theme_failures = check_contrast(data, resolve_all(data, theme))
+        failures += [f"{theme}: {failure}" for failure in theme_failures]
+    return failures
+
+
+def semantic_rows(data, themes):
+    """The semantic colour table: a column of aliases per theme. [DEC-APP-044]"""
+    rows = ["| Token | " + " | ".join(theme.capitalize() for theme in themes) + " | Use |",
+            "|---|" + "---|" * len(themes) + "---|"] if len(themes) > 1 else ["| Token | Aliases | Use |", "|---|---|---|"]
     for name, entry in data.get("semantic", {}).items():
         if name.startswith("colour."):
-            semantic_table.append(f"| `{name}` | `{alias_of('semantic', entry)}` | {entry.get('use', '') if isinstance(entry, dict) else ''} |")
-    rows, _ = check_contrast(data, resolved)
-    contrast_table = ["| Text | On | Ratio |", "|---|---|---|"] + [f"| `{text}` | `{surface}` | {ratio:.2f} |" for text, surface, ratio in rows]
+            aliases = " | ".join(f"`{alias_of('semantic', entry, theme)}`" for theme in themes)
+            rows.append(f"| `{name}` | {aliases} | {entry.get('use', '') if isinstance(entry, dict) else ''} |")
+    return rows
+
+
+def contrast_rows(data, themes):
+    """The contrast table, a theme column when there are several themes. [RQ-APP-111]"""
+    several = len(themes) > 1
+    rows = ["| Theme | Text | On | Ratio |", "|---|---|---|---|"] if several else ["| Text | On | Ratio |", "|---|---|---|"]
+    for theme in themes:
+        measured, _ = check_contrast(data, resolve_all(data, theme))
+        prefix = f"| {theme} " if several else ""
+        rows += [f"{prefix}| `{text}` | `{surface}` | {ratio:.2f} |" for text, surface, ratio in measured]
+    return rows
+
+
+def render_doc_sections(data):
+    themes = themes_of(data)
+    colours = [(name, value) for name, value in data.get("global", {}).items() if is_colour(value)]
+    global_table = ["| Token | Value |", "|---|---|"] + [f"| `{name}` | `{value}` |" for name, value in colours]
+    semantic_table = semantic_rows(data, themes)
+    contrast_table = contrast_rows(data, themes)
     return {
         SECTION_GLOBAL_COLOURS: "\n".join(global_table),
         SECTION_SEMANTIC_COLOURS: "\n".join(semantic_table),
@@ -487,11 +633,11 @@ def read_shapes(folder):
 def generate(tokens_path, doc_path):
     data = json.loads(pathlib.Path(tokens_path).read_text(encoding="utf-8"))
     resolved = resolve_all(data)
-    _, failures = check_contrast(data, resolved)
+    failures = theme_contrast_failures(data)
     if failures:
         raise TokenError("contrast too low: " + "; ".join(failures))
     header = render_header(data, resolved)
-    doc = replace_sections(pathlib.Path(doc_path).read_text(encoding="utf-8"), render_doc_sections(data, resolved))
+    doc = replace_sections(pathlib.Path(doc_path).read_text(encoding="utf-8"), render_doc_sections(data))
     return header, doc
 
 

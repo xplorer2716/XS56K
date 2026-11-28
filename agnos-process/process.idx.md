@@ -797,14 +797,14 @@ TASK-APP-065|73-84|Done|A multi created from the memory view
 TASK-APP-066|85-98|Done|The views of the multi editor
 TASK-APP-067|99-109|Not Started|Run on the real S5000
 @agnos-process/3.plan/PLAN-APP-009-themes-and-display-size.md
-PLAN-APP-009|1-124||Editor Application — Themes and Display Size
+PLAN-APP-009|1-132||Editor Application — Themes and Display Size
 TASK-APP-068|28-40|Done|Write the requirements, ADR and plan of the themes
-TASK-APP-069|41-56|Not Started|Generate the palettes of both themes
-TASK-APP-070|57-70|Not Started|Draw the mockups of both themes
-TASK-APP-071|71-84|Not Started|Keep the display choices in the core
-TASK-APP-072|85-98|Not Started|Draw the views from the palette in use
-TASK-APP-073|99-112|Not Started|Add the View menu
-TASK-APP-074|113-124|Not Started|Capture both themes on the running application
+TASK-APP-069|41-64|Done|Generate the palettes of both themes
+TASK-APP-070|65-78|Not Started|Draw the mockups of both themes
+TASK-APP-071|79-92|Not Started|Keep the display choices in the core
+TASK-APP-072|93-106|Not Started|Draw the views from the palette in use
+TASK-APP-073|107-120|Not Started|Add the View menu
+TASK-APP-074|121-132|Not Started|Capture both themes on the running application
 @agnos-process/3.plan/PLAN-BLD-001-reproduce-xplorer-build-system.md
 PLAN-BLD-001|1-177||Reproduce XplorerEditor's Build System in XS56K
 TASK-BLD-001|23-39|Done|Add the JUCE CMake build foundation
