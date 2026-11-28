@@ -21,6 +21,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include <cmath>
 
 #include "LookAndFeel.hpp"
+#include "ParameterCell.hpp"
 #include "app/DesignTokens.generated.hpp"
 
 namespace app::ui
@@ -32,9 +33,9 @@ namespace app::ui
         constexpr float GRAB_DISTANCE = 2.0f;  // a breakpoint is grabbed within twice its size
     }
 
-    EnvelopeGraph::EnvelopeGraph(std::span<const layouts::EnvelopeStage> stages,
-                                 const std::function<std::optional<std::size_t>(std::string_view)>& indexOf, juce::Colour colour)
-        : _colour(colour)
+    EnvelopeGraph::EnvelopeGraph(const LookAndFeel& lookAndFeel, std::span<const layouts::EnvelopeStage> stages,
+                                 const std::function<std::optional<std::size_t>(std::string_view)>& indexOf, layouts::Role role)
+        : _lookAndFeel(lookAndFeel), _role(role)
     {
         for (const layouts::EnvelopeStage& stage : stages)
         {
@@ -120,13 +121,14 @@ namespace app::ui
     void EnvelopeGraph::paint(juce::Graphics& g)
     {
         using namespace tokens;
-        g.setColour(colourOf(kEnvelopeSurface));
-        g.fillRoundedRectangle(getLocalBounds().toFloat(), kRadiusControl);
+        // The graph's surface and its family's curve in the theme in use: pixels and a light line in the light theme. [RQ-APP-105,
+        // RQ-APP-106, ADR-APP-007 (DEC-APP-046), TASK-APP-072]
+        _lookAndFeel.drawGraphSurface(g, getLocalBounds().toFloat());
         // Pending while one of its values is being written, as the knobs are. [RQ-APP-052]
         const auto pendingAt = [this](const std::optional<std::size_t>& index) { return index && *index < _values.size() && _values[*index].pending; };
         const bool pending =
             std::ranges::any_of(_stages, [&pendingAt](const Stage& stage) { return pendingAt(stage.time) || pendingAt(stage.level); });
-        const juce::Colour colour = pending ? colourOf(kColourStatusPending) : _colour;
+        const juce::Colour colour = pending ? colourOf(currentPalette().graphLineGeneral) : graphColour(_role);
         std::vector<std::optional<std::size_t>> handles;
         const auto shown = points(&handles);
         juce::Path line;
@@ -139,8 +141,8 @@ namespace app::ui
         g.setColour(colour.withAlpha(kOpacityFill));
         g.fillPath(area);
         g.setColour(colour);
-        g.strokePath(line, juce::PathStrokeType(kStrokeArc, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour(colourOf(kEnvelopeHandle));
+        g.strokePath(line, juce::PathStrokeType(currentPalette().graphLineWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(colourOf(currentPalette().envelopeHandle));
         for (std::size_t i = 0; i < shown.size(); ++i)
         {
             if (handles[i].has_value())

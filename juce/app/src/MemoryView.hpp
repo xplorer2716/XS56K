@@ -43,6 +43,7 @@ namespace app::ui
         ~MemoryView() override;
 
         void resized() override;
+        void lookAndFeelChanged() override;
 
         /// "Save..." chosen in the context menu on an item. [RQ-APP-043, TASK-APP-060]
         std::function<void(const MemoryItem& item)> onSave;

@@ -108,11 +108,17 @@ namespace app::ui
         addAndMakeVisible(_list);
         addAndMakeVisible(_refresh);
         _free.setFont(_lookAndFeel.font(tokens::kFontCaptionSize));
-        _free.setColour(juce::Label::textColourId, colourOf(tokens::kColourTextSecondary));
         _free.setBorderSize({});
         addAndMakeVisible(_free);
+        lookAndFeelChanged();
         _model.addListener(*this);
         rebuild();
+    }
+
+    void MemoryView::lookAndFeelChanged()
+    {
+        // The free memory's caption follows the theme in use. [RQ-APP-106, ADR-APP-007 (DEC-APP-046), TASK-APP-072]
+        _free.setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextSecondary));
     }
 
     MemoryView::~MemoryView()

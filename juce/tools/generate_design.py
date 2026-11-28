@@ -50,9 +50,6 @@ END_MARKER = "<!-- END GENERATED: {} -->"
 
 
 DEFAULT_THEME = "dark"
-# Until the views read the palette (TASK-APP-072), the colour tokens are also written as constants of the first theme, so that the
-# application builds. [TASK-APP-069, ADR-APP-007 (DEC-APP-045)]
-LEGACY_COLOUR_CONSTANTS = True
 CLOSE_BLOCK = "    };"  # the end of an enum, a struct or an initialiser of the generated header
 
 
@@ -238,14 +235,13 @@ def cpp_typed_value(name, value):
 
 
 def render_constants(data, resolved, themed):
-    """The tokens written as constants: every token of no theme; while LEGACY_COLOUR_CONSTANTS, every colour too."""
+    """The tokens written as constants: every token of no theme and no colour; a colour is read in the palette of the theme in use, so
+    that a view cannot draw around it. [RQ-APP-105, ADR-APP-007 (DEC-APP-045), TASK-APP-072]"""
     lines = []
     for tier in TIERS:
         lines.append(f"    // {tier} tokens")
         for name in data.get(tier, {}):
-            if is_colour(resolved[name]) and not LEGACY_COLOUR_CONSTANTS:
-                continue
-            if name in themed and not is_colour(resolved[name]):
+            if is_colour(resolved[name]) or name in themed:
                 continue
             comment = f"  // {name}" if tier == "global" else f"  // {name} -> {target_name(data, name, themes_of(data)[0])}"
             lines.append("    " + cpp_constant(name, resolved[name]) + comment)

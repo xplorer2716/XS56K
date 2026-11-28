@@ -40,7 +40,7 @@ namespace
     {
     public:
         MainWindow(const juce::String& name, std::unique_ptr<juce::Component> content)
-            : DocumentWindow(name, app::ui::colourOf(app::tokens::kColourSurfaceBase), DocumentWindow::allButtons)
+            : DocumentWindow(name, app::ui::colourOf(app::ui::currentPalette().colourSurfaceBase), DocumentWindow::allButtons)
         {
             using namespace app::tokens;
             setUsingNativeTitleBar(true);

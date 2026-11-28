@@ -75,14 +75,20 @@ namespace app::ui
         // The title and the hint are labels whose whole text is their tooltip when they are cut short. [RQ-APP-080, TASK-APP-022]
         _title.setText(title, juce::dontSendNotification);
         _title.setFont(_lookAndFeel.font(kFontTitleSize, true));
-        _title.setColour(juce::Label::textColourId, colourOf(kColourTextSecondary));
         _title.setBorderSize({});
         _hint.setFont(_lookAndFeel.font(kFontValueSize));
-        _hint.setColour(juce::Label::textColourId, colourOf(kColourTextDisabled));
         _hint.setJustificationType(juce::Justification::centred);
         _hint.setBorderSize({});
         addAndMakeVisible(_title);
         addChildComponent(_hint);
+        lookAndFeelChanged();
+    }
+
+    void AreaPanel::lookAndFeelChanged()
+    {
+        // The area's title is a title of a part; both texts follow the theme in use. [RQ-APP-105, RQ-APP-106, DEC-APP-046, TASK-APP-072]
+        _title.setColour(juce::Label::textColourId, colourOf(currentPalette().sectionTitle));
+        _hint.setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextDisabled));
     }
 
     void AreaPanel::setHint(const juce::String& hint)
@@ -153,7 +159,7 @@ namespace app::ui
     {
         using namespace tokens;
         const auto bounds = getLocalBounds().toFloat();
-        g.setColour(colourOf(kColourSurfacePanel));
+        g.setColour(colourOf(currentPalette().colourSurfacePanel));
         g.fillRoundedRectangle(bounds, kRadiusPanel);
 
         auto content = getLocalBounds().reduced(pixels(kSpaceInside));
@@ -163,7 +169,7 @@ namespace app::ui
         {
             // The row of tabs along the bottom edge of the edit panel (RQ-APP-049): empty until the edit panel has an editor.
             const auto tabRow = content.removeFromBottom(pixels(kTabHeight));
-            g.setColour(colourOf(kColourBorderDefault));
+            g.setColour(colourOf(currentPalette().colourBorderDefault));
             g.fillRect(tabRow.withHeight(pixels(kStrokeHairline)));
             // The tabs of the editor shown, the one shown underlined in the accent and in the primary text colour. [RQ-APP-049, TASK-APP-039]
             g.setFont(_lookAndFeel.font(kFontLabelSize, true));
@@ -172,11 +178,11 @@ namespace app::ui
             {
                 const auto& tab = tabs[static_cast<std::size_t>(i)];
                 const bool shown = i == _shownTab;
-                g.setColour(colourOf(shown ? kTabTextSelected : kTabText));
+                g.setColour(colourOf(shown ? currentPalette().tabTextSelected : currentPalette().tabText));
                 g.drawText(_tabs[i].toUpperCase(), tab, juce::Justification::centred);
                 if (shown)
                 {
-                    g.setColour(colourOf(kTabUnderlineSelected));
+                    g.setColour(colourOf(currentPalette().tabUnderlineSelected));
                     g.fillRect(tab.withHeight(pixels(kStrokeFocus)));
                 }
             }

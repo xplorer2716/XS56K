@@ -43,6 +43,7 @@ namespace app::ui
         ~BrowserView() override;
 
         void resized() override;
+        void lookAndFeelChanged() override;
 
     private:
         /// What a row stands for: a disk by its handle, or a folder or a file.

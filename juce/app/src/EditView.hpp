@@ -55,6 +55,7 @@ namespace app::ui
         void showTab(int index);
 
         void resized() override;
+        void lookAndFeelChanged() override;
         bool keyPressed(const juce::KeyPress& key) override;
         void mouseDown(const juce::MouseEvent& event) override;
 

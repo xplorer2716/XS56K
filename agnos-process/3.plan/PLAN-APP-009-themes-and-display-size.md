@@ -104,7 +104,7 @@ This plan implements the tasks in the format specified below.
 
 ### TASK-APP-072: Draw the views from the palette in use
 - **Tier**: L
-- **Status**: Not Started
+- **Status**: Done
 - **Description**: `LookAndFeel::setTheme` and `palette()`; every view reads its colours from the palette in `paint()` and `lookAndFeelChanged()`;
   the graphs' pixels, the burgundy menu text and part titles, the knobs' face; the generator stops writing the colour constants.
 - **Requirement refs**: RQ-APP-105, RQ-APP-106, RQ-APP-004
@@ -113,8 +113,17 @@ This plan implements the tasks in the format specified below.
   *When* the main window is captured, *Then* it looks as before; *When* the theme becomes Light, *Then* every area is redrawn light.
 - **Dependencies**: TASK-APP-069
 - **Assignee**: AI
-- **Verification**:
-- **Assumptions**:
+- **Verification**: 108 colour constants of 13 files replaced by the palette in use (`currentPalette()`, the look-and-feel's own
+  `palette()` in it); the generator writes no colour constant (0 `constexpr std::uint32_t k` in the header; `test_generate_design.py` 42/42,
+  the header test now asks for the palette member); colours set once moved to `lookAndFeelChanged()` in `AreaPanel`, `BrowserView`,
+  `EditView`, `ItemList`, `MemoryView`, `ParameterCell`, `StatusBar`; MSVC Debug build of `XS56KApp` and `xs56k_app_tests` with no warning;
+  `xs56k_app_tests` 124 cases / 1822 assertions; `ctest -R app_` 9/9 (literal check, no JUCE in the core, tokens, both mockup checks);
+  capture of the application started disconnected: the dark window as before; tidy: 13 sources, 5 findings, all of earlier tasks
+  (`bugprone-exception-escape` in lambdas of `BrowserView` / `MemoryView`, `EditView::update` complexity). The redraw in Light is checked with
+  the View menu (TASK-APP-073), which is what changes the theme.
+- **Assumptions**: the modal dialogs (MIDI setup, save, prompts) take the palette when they open: the theme cannot change while one is open;
+  a pending curve is drawn in the general graph colour (the pending text colour is not readable on the light graph); the groups of the edit
+  panel keep `colour.surface.raised` (the application's own look, the mockups draw them as panels).
 
 ### TASK-APP-073: Add the View menu
 - **Tier**: M

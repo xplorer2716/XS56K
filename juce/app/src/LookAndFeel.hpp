@@ -19,6 +19,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include <juce_gui_extra/juce_gui_extra.h>
 
+#include "app/DesignTokens.generated.hpp"
+
 namespace app::ui
 {
     /// The name of the component property a button carries when it confirms a destructive action. [RQ-APP-011]
@@ -38,6 +40,18 @@ namespace app::ui
     {
     public:
         LookAndFeel();
+
+        /// The colours of a theme from now on: the colour ids are set again; the caller then sends a look-and-feel change to the windows.
+        void setTheme(tokens::Theme theme);
+        [[nodiscard]] tokens::Theme theme() const noexcept { return _theme; }
+        /// The colours of the theme in use.
+        [[nodiscard]] const tokens::Palette& palette() const noexcept { return tokens::palette(_theme); }
+
+        /// Where a curve is drawn: the graph's surface; when the theme's pixel gap differs from it, a matrix of pixels on thin gaps.
+        void drawGraphSurface(juce::Graphics& g, juce::Rectangle<float> area) const;
+        /// The menu bar's items in the menu's text colour and weight of the theme.
+        void drawMenuBarItem(juce::Graphics& g, int width, int height, int itemIndex, const juce::String& itemText, bool isMouseOverItem,
+                             bool isMenuOpen, bool isMouseOverBar, juce::MenuBarComponent& menuBar) override;
 
         /// Inter (regular or medium) at a size of the type scale, or the system's sans-serif when Inter could not be loaded.
         [[nodiscard]] juce::Font font(float size, bool medium = false) const;
@@ -69,7 +83,13 @@ namespace app::ui
         [[nodiscard]] static int choiceArrowWidth();
 
     private:
+        void applyColours();
+
         juce::Typeface::Ptr _regular;
         juce::Typeface::Ptr _medium;
+        tokens::Theme _theme = tokens::Theme::Dark;
     };
+
+    /// The colours of the theme in use: those of the application's look-and-feel, the default one. [RQ-APP-106, DEC-APP-046]
+    [[nodiscard]] const tokens::Palette& currentPalette();
 }

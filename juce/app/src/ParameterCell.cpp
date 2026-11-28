@@ -44,17 +44,37 @@ namespace app::ui
         switch (role)
         {
             case Sample:
-                return colourOf(kColourRoleSample);
+                return colourOf(currentPalette().colourRoleSample);
             case Modulation:
-                return colourOf(kColourRoleModulation);
+                return colourOf(currentPalette().colourRoleModulation);
             case Filter:
-                return colourOf(kColourRoleFilter);
+                return colourOf(currentPalette().colourRoleFilter);
             case Amp:
-                return colourOf(kColourRoleAmp);
+                return colourOf(currentPalette().colourRoleAmp);
             case General:
                 break;
         }
-        return colourOf(kColourRoleGeneral);
+        return colourOf(currentPalette().colourRoleGeneral);
+    }
+
+    juce::Colour graphColour(layouts::Role role)
+    {
+        // A family's curve over the graph's surface: light on the light theme's LCD blue. [RQ-APP-105, DEC-APP-044, TASK-APP-072]
+        using enum app::layouts::Role;
+        switch (role)
+        {
+            case Sample:
+                return colourOf(currentPalette().graphLineSample);
+            case Modulation:
+                return colourOf(currentPalette().graphLineModulation);
+            case Filter:
+                return colourOf(currentPalette().graphLineFilter);
+            case Amp:
+                return colourOf(currentPalette().graphLineAmp);
+            case General:
+                break;
+        }
+        return colourOf(currentPalette().graphLineGeneral);
     }
 
     int ParameterCell::cells(layouts::Control control)
@@ -99,7 +119,6 @@ namespace app::ui
         using namespace tokens;
         _label.setText(juce::String(std::string(parameter.label)).toUpperCase(), juce::dontSendNotification);
         _label.setFont(_lookAndFeel.font(kFontLabelSize, true));
-        _label.setColour(juce::Label::textColourId, colourOf(kColourTextSecondary));
         _label.setJustificationType(juce::Justification::centred);
         _label.setBorderSize({});
         if (!inGrid)
@@ -108,8 +127,6 @@ namespace app::ui
         // The value box: the exact value, typed. [RQ-APP-051]
         _box.setFont(_lookAndFeel.font(kFontValueSize));
         _box.setJustificationType(juce::Justification::centred);
-        _box.setColour(juce::Label::backgroundColourId, colourOf(kValueboxSurface));
-        _box.setColour(juce::Label::textColourId, colourOf(kValueboxText));
         _box.setBorderSize({});
         _box.setEditable(true, true, false);
         _box.onTextChange = [this] { valueBoxEdited(); };
@@ -118,9 +135,6 @@ namespace app::ui
         if (!chosen)
             addAndMakeVisible(_box);
 
-        const juce::Colour colour = roleColour(parameter.role);
-        _slider.setColour(juce::Slider::rotarySliderFillColourId, colour);
-        _slider.setColour(juce::Slider::trackColourId, colour);
         _slider.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
         _slider.setRotaryParameters(KNOB_START, KNOB_END, true);
         _slider.setSliderStyle(parameter.control == layouts::Control::Slider ? juce::Slider::LinearHorizontal
@@ -150,6 +164,23 @@ namespace app::ui
         };
         if (chosen)
             addAndMakeVisible(_choice);
+        lookAndFeelChanged();
+    }
+
+    void ParameterCell::lookAndFeelChanged()
+    {
+        // The label, the value box and the value's colour follow the theme in use. [RQ-APP-106, DEC-APP-046, TASK-APP-072]
+        _label.setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextSecondary));
+        _box.setColour(juce::Label::backgroundColourId, colourOf(currentPalette().valueboxSurface));
+        if (_shown.definition != nullptr)
+        {
+            show(_shown);
+            return;
+        }
+        _box.setColour(juce::Label::textColourId, colourOf(currentPalette().valueboxText));
+        const juce::Colour colour = roleColour(_parameter.role);
+        _slider.setColour(juce::Slider::rotarySliderFillColourId, colour);
+        _slider.setColour(juce::Slider::trackColourId, colour);
     }
 
     void ParameterCell::show(const EditValue& value)
@@ -160,7 +191,7 @@ namespace app::ui
         const juce::String text(valueText(value));
         // Pending: the pending colour and an ellipsis, so that the state is not told by colour alone. [RQ-APP-003, RQ-APP-005, RQ-APP-052]
         _box.setText(value.pending ? text + ELLIPSIS : text, juce::dontSendNotification);
-        _box.setColour(juce::Label::textColourId, colourOf(value.pending ? kColourStatusPending : kValueboxText));
+        _box.setColour(juce::Label::textColourId, colourOf(value.pending ? currentPalette().colourStatusPending : currentPalette().valueboxText));
 
         // A number in steps (the attenuation's 6 dB) moves from step to step. [RQ-APP-097, DEC-APP-036]
         const std::int64_t step = value.definition->kind == mcp::ParameterKind::Number ? value.definition->step : 1;
@@ -168,7 +199,7 @@ namespace app::ui
             _slider.setRange(static_cast<double>(value.min), static_cast<double>(value.max), static_cast<double>(step));
         if (!_slider.isMouseButtonDown())
             _slider.setValue(static_cast<double>(value.value), juce::dontSendNotification);
-        const juce::Colour colour = value.pending ? colourOf(kColourStatusPending) : roleColour(_parameter.role);
+        const juce::Colour colour = value.pending ? colourOf(currentPalette().colourStatusPending) : roleColour(_parameter.role);
         _slider.setColour(juce::Slider::rotarySliderFillColourId, colour);
         _slider.setColour(juce::Slider::trackColourId, colour);
 
@@ -181,7 +212,7 @@ namespace app::ui
         _choice.setSelectedId(static_cast<int>(value.value) + FIRST_ITEM_ID, juce::dontSendNotification);
         if (value.differs)
             _choice.setText(text, juce::dontSendNotification);  // "VARIES": no keygroup's choice is shown as all's [RQ-APP-059]
-        _choice.setColour(juce::ComboBox::textColourId, colourOf(value.pending ? kColourStatusPending : kChoiceText));
+        _choice.setColour(juce::ComboBox::textColourId, colourOf(value.pending ? currentPalette().colourStatusPending : currentPalette().choiceText));
         if (!_parameter.shapes.empty())
             repaint();  // the shape follows the value shown [RQ-APP-096]
     }
@@ -214,8 +245,7 @@ namespace app::ui
         if (points.empty())
             return;  // a type the manual does not draw: its name alone [RQ-APP-096]
         const auto area = _shapeArea.toFloat();
-        g.setColour(colourOf(kEnvelopeSurface));
-        g.fillRoundedRectangle(area, kRadiusControl);
+        _lookAndFeel.drawGraphSurface(g, area);  // the light theme's pixels [RQ-APP-105, DEC-APP-046]
         const auto inner = area.reduced(kSizeSpace1);
         const auto at = [&inner](const layouts::ShapePoint& point) {
             return juce::Point<float>(inner.getX() + inner.getWidth() * point.x, inner.getBottom() - inner.getHeight() * point.y);
@@ -224,8 +254,8 @@ namespace app::ui
         line.startNewSubPath(at(points.front()));
         for (const layouts::ShapePoint& point : points.subspan(1))
             line.lineTo(at(point));
-        g.setColour(_shown.pending ? colourOf(kColourStatusPending) : roleColour(_parameter.role));
-        g.strokePath(line, juce::PathStrokeType(kStrokeArc, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(_shown.pending ? colourOf(currentPalette().graphLineGeneral) : graphColour(_parameter.role));
+        g.strokePath(line, juce::PathStrokeType(currentPalette().graphLineWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         // The mark of the shape (the "+" of an enhanced filter), centred on its place, in the shape's colour. [RQ-APP-099, DEC-APP-037]
         const std::string label = labels[static_cast<std::size_t>(_shown.value)];
         if (const auto mark = layouts::markOf(_parameter, label))

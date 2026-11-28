@@ -63,15 +63,21 @@ namespace app::ui
             label->setInterceptsMouseClicks(false, false);
             addAndMakeVisible(*label);
         }
-        _job.setColour(juce::Label::textColourId, colourOf(kColourTextSecondary));
-        _problem.setColour(juce::Label::textColourId, colourOf(kColourStatusError));
         _dismiss.setButtonText(DISMISS_TEXT);
         _dismiss.onClick = [this] {
             if (onDismiss)
                 onDismiss();
         };
         addChildComponent(_dismiss);
+        lookAndFeelChanged();
         show({}, std::nullopt, std::nullopt);
+    }
+
+    void StatusBar::lookAndFeelChanged()
+    {
+        // The job's and the problem's texts follow the theme in use. [RQ-APP-106, ADR-APP-007 (DEC-APP-046), TASK-APP-072]
+        _job.setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextSecondary));
+        _problem.setColour(juce::Label::textColourId, colourOf(currentPalette().colourStatusError));
     }
 
     void StatusBar::show(const ConnectionStatus& connection, const std::optional<std::string>& busy, const std::optional<Problem>& problem)
@@ -101,8 +107,8 @@ namespace app::ui
     void StatusBar::paint(juce::Graphics& g)
     {
         using namespace tokens;
-        g.fillAll(colourOf(kColourSurfacePanel));
-        g.setColour(colourOf(kColourBorderDefault));
+        g.fillAll(colourOf(currentPalette().colourSurfacePanel));
+        g.setColour(colourOf(currentPalette().colourBorderDefault));
         g.fillRect(getLocalBounds().removeFromTop(pixels(kStrokeHairline)));
 
         // The connection dot: filled when connected or failed, an outline otherwise; the word beside it says the same. [RQ-APP-005]
@@ -110,12 +116,12 @@ namespace app::ui
         const auto dotArea = line.removeFromLeft(pixels(kStatusDotSize)).toFloat().withSizeKeepingCentre(kStatusDotSize, kStatusDotSize);
         if (_state == ConnectionState::Connected || _state == ConnectionState::Failed)
         {
-            g.setColour(colourOf(_state == ConnectionState::Connected ? kStatusDotConnected : kStatusDotFailed));
+            g.setColour(colourOf(_state == ConnectionState::Connected ? currentPalette().statusDotConnected : currentPalette().statusDotFailed));
             g.fillEllipse(dotArea);
         }
         else
         {
-            g.setColour(colourOf(kColourBorderDefault));
+            g.setColour(colourOf(currentPalette().colourBorderDefault));
             g.drawEllipse(dotArea.reduced(kStrokeHairline), kStrokeHairline);
         }
 
@@ -127,7 +133,7 @@ namespace app::ui
             juce::Path arc;
             arc.addCentredArc(spinner.getCentreX(), spinner.getCentreY(), spinner.getWidth() / 2, spinner.getHeight() / 2, _angle, 0.0f,
                               SPINNER_SWEEP, true);
-            g.setColour(colourOf(kStatusSpinner));
+            g.setColour(colourOf(currentPalette().statusSpinner));
             g.strokePath(arc, juce::PathStrokeType(kStrokeFocus));
         }
     }

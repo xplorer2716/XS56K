@@ -75,6 +75,7 @@ namespace app::ui
         std::function<void(int row)> onSpace;
 
         void resized() override;
+        void lookAndFeelChanged() override;
 
     private:
         int getNumRows() override;

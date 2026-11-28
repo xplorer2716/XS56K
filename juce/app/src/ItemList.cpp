@@ -43,11 +43,17 @@ namespace app::ui
         using namespace tokens;
         _list.setModel(this);
         _list.setRowHeight(pixels(kRowHeight));
-        _list.setColour(juce::ListBox::backgroundColourId, colourOf(kColourSurfacePanel));
-        _list.setColour(juce::ListBox::outlineColourId, colourOf(kColourSurfacePanel));
         _list.setOutlineThickness(0);
         _list.addKeyListener(this);
         addAndMakeVisible(_list);
+        lookAndFeelChanged();
+    }
+
+    void ItemList::lookAndFeelChanged()
+    {
+        // The list's colours follow the theme in use. [RQ-APP-106, ADR-APP-007 (DEC-APP-046), TASK-APP-072]
+        _list.setColour(juce::ListBox::backgroundColourId, colourOf(currentPalette().colourSurfacePanel));
+        _list.setColour(juce::ListBox::outlineColourId, colourOf(currentPalette().colourSurfacePanel));
     }
 
     void ItemList::setRows(std::vector<ItemRow> rows)
@@ -85,7 +91,7 @@ namespace app::ui
 
         if (row.heading)
         {
-            g.setColour(colourOf(kColourTextSecondary));
+            g.setColour(colourOf(currentPalette().sectionTitle));  // a kind of the memory is a title of a part [RQ-APP-105]
             g.setFont(_lookAndFeel.font(kFontLabelSize, true).withExtraKerningFactor(kFontLabelTracking / kFontLabelSize));
             g.drawText(row.name.toUpperCase(), area.reduced(inside, 0), juce::Justification::centredLeft);
             return;
@@ -93,9 +99,9 @@ namespace app::ui
 
         if (row.selected)
         {
-            g.setColour(colourOf(kRowSurfaceHover));
+            g.setColour(colourOf(currentPalette().rowSurfaceHover));
             g.fillRect(area);
-            g.setColour(colourOf(kRowBarSelected));
+            g.setColour(colourOf(currentPalette().rowBarSelected));
             g.fillRect(area.withWidth(pixels(kStrokeArc)));
         }
 
@@ -104,7 +110,7 @@ namespace app::ui
         if (row.current)
         {
             const auto dot = content.removeFromRight(pixels(kSizeIconSmall)).toFloat().withSizeKeepingCentre(kRadiusControl * 2, kRadiusControl * 2);
-            g.setColour(colourOf(kRowDotCurrent));
+            g.setColour(colourOf(currentPalette().rowDotCurrent));
             g.fillEllipse(dot);
             content.removeFromRight(pixels(kSpaceBetween));
         }
@@ -116,13 +122,13 @@ namespace app::ui
         }
         if (row.detail.isNotEmpty())
         {
-            g.setColour(colourOf(kColourTextSecondary));
+            g.setColour(colourOf(currentPalette().colourTextSecondary));
             g.setFont(_lookAndFeel.font(kFontCaptionSize));
             const int detailWidth = juce::GlyphArrangement::getStringWidthInt(_lookAndFeel.font(kFontCaptionSize), row.detail);
             g.drawText(row.detail, content.removeFromRight(detailWidth), juce::Justification::centredRight);
             content.removeFromRight(pixels(kSpaceBetween));
         }
-        g.setColour(colourOf(kColourTextPrimary));
+        g.setColour(colourOf(currentPalette().colourTextPrimary));
         g.setFont(_lookAndFeel.font(kFontValueSize));
         g.drawText(row.name, content, juce::Justification::centredLeft, true);
     }
@@ -132,7 +138,7 @@ namespace app::ui
         using namespace tokens;
         const float side = area.getWidth();
         const float stroke = kStrokeHairline;
-        g.setColour(colourOf(icon == RowIcon::Sample ? kColourRoleSample : kColourTextSecondary));
+        g.setColour(colourOf(icon == RowIcon::Sample ? currentPalette().colourRoleSample : currentPalette().colourTextSecondary));
         const auto page = area.withSizeKeepingCentre(side * HALF + side * QUARTER, side).reduced(stroke * HALF);
         switch (icon)
         {

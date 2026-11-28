@@ -60,7 +60,7 @@ namespace app::ui
                 {
                     label->setText(text, juce::dontSendNotification);
                     label->setFont(lookAndFeel.font(kFontLabelSize, true));
-                    label->setColour(juce::Label::textColourId, colourOf(kColourTextSecondary));
+                    label->setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextSecondary));
                     addAndMakeVisible(*label);
                 }
                 fill(_input, _ports.inputs, current ? current->inputPort : std::string());
@@ -69,7 +69,7 @@ namespace app::ui
                 _deviceId.setFont(lookAndFeel.font(kFontValueSize));
                 _deviceId.setText(juce::String(current ? current->deviceId : MIN_DEVICE_ID), false);
                 _message.setFont(lookAndFeel.font(kFontCaptionSize));
-                _message.setColour(juce::Label::textColourId, colourOf(kColourStatusError));
+                _message.setColour(juce::Label::textColourId, colourOf(currentPalette().colourStatusError));
                 _cancel.setButtonText(CANCEL_TEXT);
                 _ok.setButtonText(OK_TEXT);
                 _cancel.onClick = [this] { close(); };
@@ -175,7 +175,7 @@ namespace app::ui
         juce::DialogWindow::LaunchOptions options;
         options.dialogTitle = TITLE;
         options.content.setOwned(new MidiSetupContent(lookAndFeel, listMidiPorts(backend), current, std::move(onValidated)));
-        options.dialogBackgroundColour = colourOf(tokens::kDialogSurface);
+        options.dialogBackgroundColour = colourOf(currentPalette().dialogSurface);
         options.escapeKeyTriggersCloseButton = true;
         options.useNativeTitleBar = true;
         options.resizable = false;

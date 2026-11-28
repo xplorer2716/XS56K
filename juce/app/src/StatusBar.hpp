@@ -44,6 +44,7 @@ namespace app::ui
 
         void paint(juce::Graphics& g) override;
         void resized() override;
+        void lookAndFeelChanged() override;
 
     private:
         void timerCallback() override;

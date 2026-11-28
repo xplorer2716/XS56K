@@ -184,8 +184,8 @@ namespace app::ui
                 _field.setJustification(juce::Justification::centred);
                 _field.setInputRestrictions(COUNT_DIGITS, DIGITS);
                 _field.setText(juce::String(question.initial), juce::dontSendNotification);
-                _field.setColour(juce::TextEditor::backgroundColourId, colourOf(kValueboxSurface));
-                _field.setColour(juce::TextEditor::textColourId, colourOf(kValueboxText));
+                _field.setColour(juce::TextEditor::backgroundColourId, colourOf(currentPalette().valueboxSurface));
+                _field.setColour(juce::TextEditor::textColourId, colourOf(currentPalette().valueboxText));
                 _field.onReturnKey = [this] { given(); };
                 addAndMakeVisible(_field);
                 cancel.onClick = [this] { finish(std::nullopt); };
@@ -203,7 +203,7 @@ namespace app::ui
                 const int count = _field.getText().getIntValue();
                 if (_field.getText().isEmpty() || count < _min || count > _max)
                 {
-                    _field.setColour(juce::TextEditor::textColourId, colourOf(tokens::kColourStatusPending));  // not a count it takes
+                    _field.setColour(juce::TextEditor::textColourId, colourOf(currentPalette().colourStatusPending));  // not a count it takes
                     _field.repaint();
                     return;
                 }
@@ -264,7 +264,7 @@ namespace app::ui
         juce::DialogWindow::LaunchOptions options;
         options.dialogTitle = question.question;
         options.content.setOwned(new ConfirmationContent(_lookAndFeel, question, std::move(answer)));
-        options.dialogBackgroundColour = colourOf(tokens::kDialogSurface);
+        options.dialogBackgroundColour = colourOf(currentPalette().dialogSurface);
         options.escapeKeyTriggersCloseButton = true;
         options.useNativeTitleBar = true;
         options.resizable = false;
@@ -276,7 +276,7 @@ namespace app::ui
         juce::DialogWindow::LaunchOptions options;
         options.dialogTitle = question.question;
         options.content.setOwned(new CountContent(_lookAndFeel, question, std::move(answer)));
-        options.dialogBackgroundColour = colourOf(tokens::kDialogSurface);
+        options.dialogBackgroundColour = colourOf(currentPalette().dialogSurface);
         options.escapeKeyTriggersCloseButton = true;
         options.useNativeTitleBar = true;
         options.resizable = false;
@@ -288,7 +288,7 @@ namespace app::ui
         juce::DialogWindow::LaunchOptions options;
         options.dialogTitle = question.question;
         options.content.setOwned(new ExistingContent(_lookAndFeel, question, std::move(answer)));
-        options.dialogBackgroundColour = colourOf(tokens::kDialogSurface);
+        options.dialogBackgroundColour = colourOf(currentPalette().dialogSurface);
         options.escapeKeyTriggersCloseButton = true;
         options.useNativeTitleBar = true;
         options.resizable = false;

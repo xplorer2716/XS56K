@@ -130,7 +130,9 @@ class WritingTheHeader(unittest.TestCase):
 
     def test_given_the_tokens_when_the_header_is_written_then_it_holds_typed_constants_and_no_juce(self):
         header = self.gen.render_header(MINIMAL, self.gen.resolve_all(MINIMAL))
-        self.assertIn("constexpr std::uint32_t kColourSurfaceBase = 0xFF000000;", header)
+        self.assertNotIn("kColourSurfaceBase", header)  # a colour is read in the palette [TASK-APP-072, DEC-APP-045]
+        self.assertNotIn("kColourGrey950", header)
+        self.assertIn("        .colourSurfaceBase = 0xFF000000,", header)
         self.assertIn("constexpr float kSpaceEdge = 4.0f;", header)
         self.assertIn("constexpr std::chrono::milliseconds kMotionHover{80};", header)
         self.assertIn('constexpr std::string_view kFontFamilyUi = "Inter";', header)

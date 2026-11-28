@@ -111,13 +111,26 @@ namespace app::ui
             return "";
         }
 
-        /// The group's colour: its parameters' when they share one family, the secondary text colour otherwise. [RQ-APP-005]
-        juce::Colour groupColour(const layouts::LayoutGroup& group)
+        /// The family the group's parameters share, or nothing when they mix families. [RQ-APP-005]
+        std::optional<layouts::Role> sharedRole(const layouts::LayoutGroup& group)
         {
             std::set<layouts::Role> roles;
             for (const layouts::LayoutParameter& parameter : group.parameters)
                 roles.insert(parameter.role);
-            return roles.size() == 1 ? roleColour(*roles.begin()) : colourOf(tokens::kColourTextSecondary);
+            return roles.size() == 1 ? std::optional(*roles.begin()) : std::nullopt;
+        }
+
+        /// The group's colour: its parameters' when they share one family, the secondary text colour otherwise. [RQ-APP-005]
+        juce::Colour groupColour(const layouts::LayoutGroup& group)
+        {
+            const auto role = sharedRole(group);
+            return role.has_value() ? roleColour(*role) : colourOf(currentPalette().colourTextSecondary);
+        }
+
+        /// The family of the group's curve: its parameters' when they share one, the general one otherwise. [RQ-APP-105, TASK-APP-072]
+        layouts::Role groupRole(const layouts::LayoutGroup& group)
+        {
+            return sharedRole(group).value_or(layouts::Role::General);
         }
     }
 
@@ -126,20 +139,17 @@ namespace app::ui
     {
         using namespace tokens;
         _name.setFont(_lookAndFeel.font(kFontTitleSize, true));
-        _name.setColour(juce::Label::textColourId, colourOf(kHeaderTitle));
         _kind.setFont(_lookAndFeel.font(kFontLabelSize, true));
-        _kind.setColour(juce::Label::textColourId, colourOf(kHeaderKind));
         _info.setFont(_lookAndFeel.font(kFontCaptionSize));
-        _info.setColour(juce::Label::textColourId, colourOf(kColourTextSecondary));
         _info.setJustificationType(juce::Justification::centredRight);
         _message.setFont(_lookAndFeel.font(kFontValueSize));
-        _message.setColour(juce::Label::textColourId, colourOf(kColourTextDisabled));
         _message.setJustificationType(juce::Justification::centred);
         for (CutLabel* label : {&_name, &_kind, &_info, &_message})
         {
             label->setBorderSize({});
             addAndMakeVisible(*label);
         }
+        lookAndFeelChanged();
         _readAgain.setButtonText(READ_AGAIN_TEXT);
         _readAgain.onClick = [this] { _editor.readAgain(); };  // [RQ-APP-053]
         addAndMakeVisible(_readAgain);
@@ -219,7 +229,7 @@ namespace app::ui
                 group.layout = &layout;
                 if (!layout.envelope.empty())
                 {
-                    group.graph = std::make_unique<EnvelopeGraph>(layout.envelope, indexOf, groupColour(layout));
+                    group.graph = std::make_unique<EnvelopeGraph>(_lookAndFeel, layout.envelope, indexOf, groupRole(layout));
                     group.graph->onValue = [this](std::size_t at, std::int64_t value) { _editor.set(at, value); };  // [RQ-APP-095]
                     _pane.addAndMakeVisible(*group.graph);
                 }
@@ -330,6 +340,15 @@ namespace app::ui
                 inside + pixels(kFontLabelSize) + pixels(kSpaceBetween) + graph + ParameterCell::cellHeight() + inside};
     }
 
+    void EditView::lookAndFeelChanged()
+    {
+        // The header's texts follow the theme in use. [RQ-APP-106, ADR-APP-007 (DEC-APP-046), TASK-APP-072]
+        _name.setColour(juce::Label::textColourId, colourOf(currentPalette().headerTitle));
+        _kind.setColour(juce::Label::textColourId, colourOf(currentPalette().headerKind));
+        _info.setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextSecondary));
+        _message.setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextDisabled));
+    }
+
     void EditView::resized()
     {
         using namespace tokens;
@@ -406,17 +425,18 @@ namespace app::ui
         const int inside = pixels(kSpaceInside);
         for (const Group& group : _groups)
         {
-            g.setColour(colourOf(kColourSurfaceRaised));
+            g.setColour(colourOf(currentPalette().colourSurfaceRaised));
             g.fillRoundedRectangle(group.bounds.toFloat(), kRadiusPanel);
             const auto title = juce::Rectangle<int>(group.bounds.getX() + inside, group.bounds.getY() + inside, group.bounds.getWidth() - 2 * inside,
                                                     pixels(kFontLabelSize));
             g.setColour(groupColour(*group.layout));
             g.fillRect(title.withWidth(pixels(kStrokeArc)));
-            g.setColour(colourOf(kColourTextSecondary));
+            g.setColour(colourOf(currentPalette().sectionTitle));  // a group's title is a title of a part [RQ-APP-105, TASK-APP-072]
             g.setFont(_lookAndFeel.font(kFontLabelSize, true));
             g.drawText(juce::String(std::string(group.layout->title)).toUpperCase(), title.withTrimmedLeft(pixels(kStrokeArc) + pixels(kSizeSpace2)),
                        juce::Justification::centredLeft);
             // Where the group's parameters live: the program, the keygroup chosen, or a zone of it. [RQ-APP-056, DEC-APP-031]
+            g.setColour(colourOf(currentPalette().colourTextSecondary));
             g.drawText(juce::String(scopeText(group.layout->scope)).toUpperCase(), title, juce::Justification::centredRight);
             if (gridColumns(*group.layout) > 0)
                 paintGridLabels(g, group);
@@ -453,7 +473,7 @@ namespace app::ui
         for (int column = 0; column < columns; ++column)
             paintGridHead(g, group, column, first + column * columnWidth, top);
         // A zone grid names each parameter's row; a group of columns, each input's row by its first cell.
-        g.setColour(colourOf(kColourTextSecondary));
+        g.setColour(colourOf(currentPalette().colourTextSecondary));
         const auto step = static_cast<std::size_t>(layout.zones > 0 ? 1 : columns);
         int y = top;
         for (std::size_t i = 0; i < layout.parameters.size(); i += step)
@@ -470,7 +490,7 @@ namespace app::ui
         const int columnWidth = GRID_COLUMN_CELLS * ParameterCell::cellWidth();
         const int height = pixels(kValueboxHeight);
         const layouts::LayoutGroup& layout = *group.layout;
-        g.setColour(colourOf(kColourTextSecondary));
+        g.setColour(colourOf(currentPalette().colourTextSecondary));
         if (layout.zones > 0)
         {
             g.drawText(juce::String(ZONE_TEXT + std::to_string(column + 1)).toUpperCase(), x, top, columnWidth, height, juce::Justification::centred);
@@ -479,7 +499,7 @@ namespace app::ui
         // A column's title, and where its cells live above it, on the group's title line. [RQ-APP-056, DEC-APP-035]
         const layouts::LayoutColumn& head = layout.columns[static_cast<std::size_t>(column)];
         g.drawText(juce::String(std::string(head.title)).toUpperCase(), x, top, columnWidth, height, juce::Justification::centred);
-        g.setColour(colourOf(kColourTextDisabled));
+        g.setColour(colourOf(currentPalette().colourTextDisabled));
         g.drawText(juce::String(scopeText(head.scope)).toUpperCase(), x, group.bounds.getY() + pixels(kSpaceInside), columnWidth,
                    pixels(kFontLabelSize), juce::Justification::centred);
     }

@@ -106,13 +106,20 @@ namespace app::ui
         for (CutLabel* label : {&_path, &_details})
         {
             label->setFont(_lookAndFeel.font(tokens::kFontCaptionSize));
-            label->setColour(juce::Label::textColourId, colourOf(tokens::kColourTextSecondary));
             label->setBorderSize({});
             addAndMakeVisible(*label);
         }
         _details.setJustificationType(juce::Justification::centredLeft);
+        lookAndFeelChanged();
         _model.addListener(*this);
         rebuild();
+    }
+
+    void BrowserView::lookAndFeelChanged()
+    {
+        // The captions follow the theme in use. [RQ-APP-106, ADR-APP-007 (DEC-APP-046), TASK-APP-072]
+        for (CutLabel* label : {&_path, &_details})
+            label->setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextSecondary));
     }
 
     BrowserView::~BrowserView()

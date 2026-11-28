@@ -61,6 +61,7 @@ namespace app::ui
         std::function<void(std::int64_t)> onValue;
 
         void resized() override;
+        void lookAndFeelChanged() override;
         /// A choice with shapes draws the shape of the value shown above it, in its role's colour. [RQ-APP-096, ADR-APP-004 (DEC-APP-032)]
         void paint(juce::Graphics& g) override;
 
@@ -83,4 +84,6 @@ namespace app::ui
 
     /// The colour of a parameter's family. [RQ-APP-005, ADR-APP-002 (DEC-APP-016)]
     [[nodiscard]] juce::Colour roleColour(layouts::Role role);
+    /// The colour of a family's curve on the graph's surface. [RQ-APP-105, ADR-APP-007 (DEC-APP-044)]
+    [[nodiscard]] juce::Colour graphColour(layouts::Role role);
 }

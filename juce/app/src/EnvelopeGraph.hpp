@@ -32,6 +32,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace app::ui
 {
+    class LookAndFeel;
+
     /// An envelope drawn from the values shown, as the mockups draw it (DEC-APP-031): from level 0, each stage as wide as its time's part of one
     /// share of the width (a share per stage, the sustain plateau one share), ending at its level; the area under the line in the group's
     /// colour, a breakpoint at the end of each stage that has a time. Dragging a breakpoint gives its stage's time from the horizontal move and
@@ -40,9 +42,10 @@ namespace app::ui
     class EnvelopeGraph final : public juce::Component
     {
     public:
-        /// `indexOf` gives the place in the tab's values of a parameter named by the envelope.
-        EnvelopeGraph(std::span<const layouts::EnvelopeStage> stages, const std::function<std::optional<std::size_t>(std::string_view)>& indexOf,
-                      juce::Colour colour);
+        /// `indexOf` gives the place in the tab's values of a parameter named by the envelope; `role` is the family whose graph colour the
+        /// curve takes in the theme in use.
+        EnvelopeGraph(const LookAndFeel& lookAndFeel, std::span<const layouts::EnvelopeStage> stages,
+                      const std::function<std::optional<std::size_t>(std::string_view)>& indexOf, layouts::Role role);
 
         /// Shows what the model holds; a stage being dragged stays under the pointer.
         void show(const std::vector<EditValue>& values);
@@ -77,8 +80,9 @@ namespace app::ui
         [[nodiscard]] float fractionOf(std::size_t index) const;
         [[nodiscard]] std::int64_t valueAt(std::size_t index, float fraction) const;
 
+        const LookAndFeel& _lookAndFeel;
         std::vector<Stage> _stages;
-        juce::Colour _colour;
+        layouts::Role _role;
         std::vector<EditValue> _values;
         std::optional<std::size_t> _dragged;  ///< the stage whose breakpoint is dragged
         Shape _preview;                       ///< its shape under the pointer

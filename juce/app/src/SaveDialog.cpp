@@ -80,7 +80,7 @@ namespace app::ui
                 {
                     label->setText(text, juce::dontSendNotification);
                     label->setFont(lookAndFeel.font(kFontLabelSize, true));
-                    label->setColour(juce::Label::textColourId, colourOf(kColourTextSecondary));
+                    label->setColour(juce::Label::textColourId, colourOf(currentPalette().colourTextSecondary));
                     addAndMakeVisible(*label);
                 }
                 for (const MemoryKind kind : MEMORY_KINDS)
@@ -102,7 +102,7 @@ namespace app::ui
                 _checkNames.setButtonText(CHECK_NAMES_TEXT);
                 _checkNames.setToggleState(checkNames, juce::dontSendNotification);
                 _message.setFont(lookAndFeel.font(kFontCaptionSize));
-                _message.setColour(juce::Label::textColourId, colourOf(kColourStatusError));
+                _message.setColour(juce::Label::textColourId, colourOf(currentPalette().colourStatusError));
                 _cancel.setButtonText(CANCEL_TEXT);
                 _save.setButtonText(SAVE_TEXT);
                 _cancel.onClick = [this] { close(); };
@@ -181,7 +181,7 @@ namespace app::ui
         juce::DialogWindow::LaunchOptions options;
         options.dialogTitle = TITLE;
         options.content.setOwned(new SaveContent(lookAndFeel, memory, proposed, destination, checkNames, std::move(onSave)));
-        options.dialogBackgroundColour = colourOf(tokens::kDialogSurface);
+        options.dialogBackgroundColour = colourOf(currentPalette().dialogSurface);
         options.escapeKeyTriggersCloseButton = true;
         options.useNativeTitleBar = true;
         options.resizable = false;
