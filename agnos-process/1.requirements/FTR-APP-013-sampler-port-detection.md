@@ -5,7 +5,8 @@
 Session APP (2026-11-28). The owner: "dans le midi setup je voudrais une fonction de détection automatique qui permet de déterminer
 automatiquement les ports d'entrée et de sortie", then: "l'idée est d'envoyer le message MIDI le plus simple possible qui permet de s'assurer
 que l'on a bien un sampleur S5000 ou S6000 de l'autre côté. Pas de message de modifications". The owner's answers of the same day: the
-detection also fills the DeviceID; it is not offered while connected (the application holds the sampler's ports then).
+detection also fills the DeviceID; it is not offered while connected (the application holds the sampler's ports then); and "prévois aussi le
+cas où certains ports peuvent ne pas s'ouvrir car déjà utilisés par d'autres applications" (RQ-APP-118).
 
 The message is the Query (§00/&00, spec p. 6 and Table 5): addressed to DeviceID 0, every S5000/S6000 answers it with its own DeviceID, it
 changes nothing, and a header other than `F0 47 5E` is ignored by every other device of a shared MIDI interface (the owner's ESI M8U eX
@@ -44,14 +45,28 @@ encoding and its confirmations).
 ### RQ-APP-114: Nothing found, or more than one
 - **Category**: Functional
 - **EARS Type**: Unwanted-behavior
-- **Statement**: IF no S5000/S6000 answers, THEN the dialog SHALL keep the ports and the DeviceID shown and say that no sampler answered,
-  naming the ports that could not be opened; IF several answer, THEN it SHALL show the first one found and name the others.
-- **Rationale**: a sampler switched off, a cable or a port held by another program must be told apart from a wrong choice.
+- **Statement**: IF no S5000/S6000 answers, THEN the dialog SHALL keep the ports and the DeviceID shown and say that no sampler answered;
+  IF several answer, THEN it SHALL show the first one found and name the others.
+- **Rationale**: a sampler switched off or a cable must be told apart from a wrong choice.
 - **Priority**: Must
-- **Acceptance Criteria** (Gherkin): *Given* no sampler and IN B held by another program, *When* Detect ends, *Then* the ports shown are
-  unchanged and the message names IN B as not opened; *Given* two samplers on OUT A and OUT B, *Then* the first pair is shown and the
-  other named.
+- **Acceptance Criteria** (Gherkin): *Given* no sampler, *When* Detect ends, *Then* the ports shown are unchanged and the message says that
+  no sampler answered; *Given* two samplers on OUT A and OUT B, *Then* the first pair is shown and the other named.
 - **Dependencies**: RQ-APP-113
+
+### RQ-APP-118: Ports held by other programs
+- **Category**: Functional
+- **EARS Type**: Unwanted-behavior
+- **Statement**: IF an input or an output port cannot be opened (held by another program), THEN the detection SHALL go on with the other
+  ports and the dialog SHALL name each port not opened, whether a sampler was found or not; IF no sampler answered and some ports could not
+  be opened, THEN the message SHALL say that the sampler may be behind one of them and that closing the program that holds it lets the
+  detection try it.
+- **Rationale**: the owner's request of 2026-11-28; a DAW or another editor often holds MIDI ports, and on Windows a port opens in one
+  program at a time.
+- **Priority**: Must
+- **Acceptance Criteria** (Gherkin): *Given* the sampler on OUT B → IN A and IN B held by another program, *When* Detect ends, *Then* IN A,
+  OUT B are shown and IN B is named as not opened; *Given* no sampler answering and OUT A held, *Then* the ports shown are unchanged and the
+  message names OUT A and says the sampler may be behind it; *Given* every port held, *Then* no Query is sent and every port is named.
+- **Dependencies**: RQ-APP-113, RQ-APP-114
 
 ### RQ-APP-115: No detection while connected
 - **Category**: Functional

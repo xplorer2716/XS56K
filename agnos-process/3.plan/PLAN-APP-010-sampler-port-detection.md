@@ -15,7 +15,7 @@ dialog, then the owner's run on the S5000. 5 tasks.
 | 5 | TASK-APP-079 | the owner's run on the S5000 |
 
 ## References
-- **Requirements**: RQ-APP-113 to RQ-APP-117; RQ-APP-015, RQ-APP-016, RQ-APP-019; RQ-AKM-001, RQ-AKM-004, RQ-AKM-012
+- **Requirements**: RQ-APP-113 to RQ-APP-118; RQ-APP-015, RQ-APP-016, RQ-APP-019; RQ-AKM-001, RQ-AKM-004, RQ-AKM-012
 - **ADRs**: ADR-APP-008 (DEC-APP-051 to DEC-APP-053); ADR-APP-001 (DEC-APP-003); ADR-APP-002 (DEC-APP-013); ADR-AKM-001 (DEC-AKM-007)
 
 This plan implements the tasks in the format specified below.
@@ -26,8 +26,8 @@ This plan implements the tasks in the format specified below.
 ### TASK-APP-075: Write the requirements, ADR and plan of the port detection
 - **Tier**: M
 - **Status**: Done
-- **Description**: FTR-APP-013 (RQ-APP-113 to RQ-APP-117), ADR-APP-008 (DEC-APP-051 to DEC-APP-053), this plan.
-- **Requirement refs**: RQ-APP-113 to RQ-APP-117
+- **Description**: FTR-APP-013 (RQ-APP-113 to RQ-APP-118), ADR-APP-008 (DEC-APP-051 to DEC-APP-053), this plan.
+- **Requirement refs**: RQ-APP-113 to RQ-APP-118
 - **ADR refs**: ADR-APP-008
 - **Acceptance Criteria**: *Given* the process folder, *When* the index is built, *Then* the new IDs are listed once and no duplicate is
   reported.
@@ -41,11 +41,11 @@ This plan implements the tasks in the format specified below.
 - **Tier**: M
 - **Status**: Not Started
 - **Description**: `akm::findSamplers(MidiBackend&, FindOptions)` and its result, in `juce/akm`, tested on the mock MIDI backend.
-- **Requirement refs**: RQ-APP-113, RQ-APP-114, RQ-APP-116, RQ-APP-117
+- **Requirement refs**: RQ-APP-113, RQ-APP-114, RQ-APP-116, RQ-APP-117, RQ-APP-118
 - **ADR refs**: ADR-APP-008 (DEC-APP-051)
 - **Acceptance Criteria**: *Given* outputs A, B and inputs A, B where only B → A answers with DeviceID 3, *When* it runs, *Then* one sighting
   (OUT B, IN A, 3) and exactly one Query sent per output; *Given* an answer with the sampler's checksum ERROR 129, *Then* it is a sighting;
-  *Given* a foreign SysEx or another user-ref, *Then* none; *Given* an input that does not open, *Then* it is named; *Given* 4 silent
+  *Given* a foreign SysEx or another user-ref, *Then* none; *Given* an input and an output that do not open, *Then* the others are tried and both are named; *Given* no input that opens, *Then* no Query is sent; *Given* 4 silent
   outputs, *Then* it ends within 2.2 s.
 - **Dependencies**: TASK-APP-075
 - **Assignee**: AI
@@ -70,8 +70,8 @@ This plan implements the tasks in the format specified below.
 - **Tier**: M
 - **Status**: Not Started
 - **Description**: "Detect" in the dialog: disabled with its tooltip while connected; "Detecting…" while it runs; fills the input, the
-  output and the DeviceID, or says why not.
-- **Requirement refs**: RQ-APP-113, RQ-APP-114, RQ-APP-115
+  output and the DeviceID, or says why not; names the ports not opened (held by another program).
+- **Requirement refs**: RQ-APP-113, RQ-APP-114, RQ-APP-115, RQ-APP-118
 - **ADR refs**: ADR-APP-008 (DEC-APP-053), ADR-APP-002 (DEC-APP-013)
 - **Acceptance Criteria**: *Given* the application disconnected, *When* the dialog opens, *Then* Detect is enabled; *Given* it connected,
   *Then* Detect is disabled with its tooltip; the literal check and the build pass.

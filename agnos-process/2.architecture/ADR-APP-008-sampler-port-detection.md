@@ -5,7 +5,7 @@ Proposed — drafted in session APP (2026-11-28) for PLAN-APP-010, after the own
 in the MIDI setup dialog (FTR-APP-013), with the simplest message that proves an S5000/S6000 and no message that changes anything.
 
 ## Context
-FTR-APP-013 (RQ-APP-113 to RQ-APP-117). What exists (session APP, 2026-11-28):
+FTR-APP-013 (RQ-APP-113 to RQ-APP-118). What exists (session APP, 2026-11-28):
 
 - `common::midi::MidiBackend` lists the ports by name and opens them one by one (`openInput`, `openOutput`, nullptr when a port is unknown or
   held); several inputs may be open at once, each delivering its SysEx on its own thread once started.
@@ -23,8 +23,10 @@ FTR-APP-013 (RQ-APP-113 to RQ-APP-117). What exists (session APP, 2026-11-28):
 backend lists them, it opens it, sends one Query to DeviceID 0 without checksum (`F0 47 5E 00 <user-ref> 00 00 F7`, a user-ref of its own
 per output), listens for `FindOptions::window` (300 ms), and closes it. A message of an input is a sighting when it starts `F0 47 5E`, carries
 the user-ref of the output's Query and a Reply ID OK, DONE or ERROR for §00/&00: whatever the sampler's checksum mode, its DeviceID (bits 0-4)
-is taken. It returns the sightings (output, input, DeviceID) in the order found and the ports that could not be opened, then closes every
-port. No other message is sent. [RQ-APP-113, RQ-APP-114, RQ-APP-116, RQ-APP-117]
+is taken. A port that does not open (unknown, or held by another program: the backend gives nullptr) is skipped and listed, inputs and
+outputs apart, and the search goes on; with no input open, no Query is sent. It returns the sightings (output, input, DeviceID) in the order
+found and the ports that could not be opened, then closes every port. No other message is sent. [RQ-APP-113, RQ-APP-114, RQ-APP-116,
+RQ-APP-117, RQ-APP-118]
 
 ### DEC-APP-052: The core runs the detection on its worker, only while disconnected
 `Controller::detectSampler(onDone)` refuses (does nothing) unless the connection is Disconnected or Failed, runs `findSamplers` on the
@@ -34,8 +36,9 @@ RQ-APP-115, RQ-APP-117, ADR-APP-001 (DEC-APP-003)]
 ### DEC-APP-053: "Detect" fills the dialog; OK keeps it
 The MIDI setup dialog gains a "Detect" button, disabled with its tooltip while connected; pressed, it disables itself and says "Detecting…",
 then selects the first sighting's input and output (added to their lists when absent) and writes its DeviceID, or says that no sampler
-answered and names the ports not opened; other sightings are named. Only OK stores the setup, as before (RQ-APP-016). [RQ-APP-113 to
-RQ-APP-115, ADR-APP-002 (DEC-APP-013)]
+answered; other sightings are named; the ports not opened are named in both cases, and when nothing answered the message adds that the
+sampler may be behind one of them, held by another program. Only OK stores the setup, as before (RQ-APP-016). [RQ-APP-113 to RQ-APP-115,
+RQ-APP-118, ADR-APP-002 (DEC-APP-013)]
 
 ## Consequences
 - **Easier.** The person finds the pair in a few seconds; the DeviceID comes with it. The detection lives in `akm`, beside the protocol, so
