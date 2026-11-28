@@ -191,7 +191,7 @@ namespace app::ui
         if (!button.isEnabled())
             surface = colourOf(palette().colourSurfacePanel);
         else if (!destructive && (highlighted || down))
-            surface = colourOf(palette().colourBorderDefault);
+            surface = colourOf(palette().buttonSurfaceHover);  // a face of its own under the pointer [RQ-APP-003, RQ-APP-105, TASK-APP-081]
         const auto bounds = button.getLocalBounds().toFloat().reduced(kStrokeHairline);
         g.setColour(surface);
         g.fillRoundedRectangle(bounds, kRadiusControl);

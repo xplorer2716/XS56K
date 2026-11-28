@@ -317,6 +317,6 @@
 <text x="416" y="419" font-size="15" font-weight="400" fill="#A9AAB2">If PAD was not saved to a disk, they are lost.</text>
 <rect x="744" y="435" width="120" height="28" fill="#F47A74" rx="3"/>
 <text x="804" y="454" font-size="15" font-weight="500" fill="#1B1C1F" text-anchor="middle">Confirm</text>
-<rect x="616" y="435" width="120" height="28" fill="#35363C" rx="3"/>
+<rect x="616" y="435" width="120" height="28" fill="#45464D" rx="3"/>
 <text x="676" y="454" font-size="15" font-weight="500" fill="#ECECEF" text-anchor="middle">Cancel</text>
 </svg>

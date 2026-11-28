@@ -81,6 +81,7 @@ no theme. The tables below are written for each theme.
 | `colour.grey.850` | `#2A2B30` |
 | `colour.grey.800` | `#35363C` |
 | `colour.grey.700` | `#45464D` |
+| `colour.grey.600` | `#55565E` |
 | `colour.grey.500` | `#6C6D75` |
 | `colour.grey.300` | `#A9AAB2` |
 | `colour.grey.100` | `#ECECEF` |
@@ -99,6 +100,7 @@ no theme. The tables below are written for each theme.
 | `colour.ink.700` | `#4F4B45` |
 | `colour.ink.500` | `#8E897F` |
 | `colour.ink.400` | `#A29D92` |
+| `colour.key.grey` | `#B3B0A6` |
 | `colour.keypad.600` | `#285795` |
 | `colour.lcd.700` | `#363B9E` |
 | `colour.burgundy.700` | `#8A2431` |
@@ -127,6 +129,8 @@ no theme. The tables below are written for each theme.
 | `colour.surface.panel` | `colour.grey.850` | `colour.panel.beige` | panels (browser, memory view, edit panel groups), menu bar, status bar |
 | `colour.surface.recessed` | `colour.grey.900` | `colour.cream.100` | inputs, lists, value boxes |
 | `colour.surface.raised` | `colour.grey.800` | `colour.cream.200` | hovered rows, buttons, dialogs (light: the cream keys) |
+| `colour.surface.button` | `colour.grey.700` | `colour.key.grey` | a button's face, distinct from the dialog's (light: the S5000's grey function keys) |
+| `colour.surface.buttonHover` | `colour.grey.600` | `colour.ink.400` | a button's face under the pointer or pressed |
 | `colour.surface.knob` | `colour.grey.900` | `colour.cream.200` | a knob's face (light: the cream of the dialogs and of the selected row) |
 | `colour.surface.graph` | `colour.grey.900` | `colour.graph.blue` | where curves are drawn: envelopes, filter shapes (light: a calm LCD blue) |
 | `colour.surface.graphGap` | `colour.grey.900` | `colour.graph.gap` | the thin gaps between the graph's pixels (dark: the graph's own surface, no grid) |
@@ -359,6 +363,8 @@ Which role a parameter takes is a property of the parameter (its family), not of
 | dark | `colour.status.success` | `colour.surface.recessed` | 8.01 |
 | dark | `colour.status.success` | `colour.surface.raised` | 6.00 |
 | dark | `button.destructive.text` | `button.destructive.surface` | 6.40 |
+| dark | `button.text` | `button.surface` | 7.96 |
+| dark | `button.text` | `button.surface.hover` | 6.19 |
 | dark | `menu.text` | `colour.surface.panel` | 11.98 |
 | dark | `section.title` | `colour.surface.panel` | 6.11 |
 | dark | `graph.line.sample` | `envelope.surface` | 6.41 |
@@ -395,6 +401,8 @@ Which role a parameter takes is a property of the parameter (its family), not of
 | light | `colour.status.success` | `colour.surface.recessed` | 6.40 |
 | light | `colour.status.success` | `colour.surface.raised` | 5.80 |
 | light | `button.destructive.text` | `button.destructive.surface` | 5.03 |
+| light | `button.text` | `button.surface` | 7.41 |
+| light | `button.text` | `button.surface.hover` | 5.95 |
 | light | `menu.text` | `colour.surface.panel` | 6.20 |
 | light | `section.title` | `colour.surface.panel` | 6.20 |
 | light | `graph.line.sample` | `envelope.surface` | 4.85 |

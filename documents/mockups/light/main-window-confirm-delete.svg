@@ -192,6 +192,6 @@
 <text x="416" y="419" font-size="15" font-weight="400" fill="#4F4B45">If it was not saved to a disk, it is lost.</text>
 <rect x="744" y="435" width="120" height="28" fill="#7A1A20" rx="3"/>
 <text x="804" y="454" font-size="15" font-weight="500" fill="#B8B3A7" text-anchor="middle">Delete PAD</text>
-<rect x="616" y="435" width="120" height="28" fill="#ECE4CD" rx="3"/>
+<rect x="616" y="435" width="120" height="28" fill="#B3B0A6" rx="3"/>
 <text x="676" y="454" font-size="15" font-weight="500" fill="#222120" text-anchor="middle">Cancel</text>
 </svg>

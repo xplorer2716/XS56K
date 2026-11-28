@@ -192,8 +192,8 @@
 <text x="416" y="396" font-size="15" font-weight="400" fill="#A9AAB2">SAVE: This item with its children</text>
 <text x="416" y="419" font-size="15" font-weight="400" fill="#A9AAB2">INTO THE CURRENT FOLDER: HD1 \ DRUMS</text>
 <text x="416" y="442" font-size="15" font-weight="400" fill="#A9AAB2">[x] Check names: ask before replacing a file</text>
-<rect x="744" y="458" width="120" height="28" fill="#35363C" rx="3"/>
+<rect x="744" y="458" width="120" height="28" fill="#45464D" rx="3"/>
 <text x="804" y="477" font-size="15" font-weight="500" fill="#ECECEF" text-anchor="middle">Save</text>
-<rect x="616" y="458" width="120" height="28" fill="#35363C" rx="3"/>
+<rect x="616" y="458" width="120" height="28" fill="#45464D" rx="3"/>
 <text x="676" y="477" font-size="15" font-weight="500" fill="#ECECEF" text-anchor="middle">Cancel</text>
 </svg>

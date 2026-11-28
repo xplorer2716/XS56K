@@ -275,6 +275,19 @@ TEST_CASE("Given the token module, When a theme's palette is read, Then each the
     CHECK(app::tokens::kThemeKeys[1] == "light");
 }
 
+TEST_CASE("Given each theme, Then a button stands out from its dialog, and its hovered face from its resting one [RQ-APP-105, RQ-APP-003, "
+          "TASK-APP-081]",
+          "[app][design]")
+{
+    for (const auto theme : {app::tokens::Theme::Dark, app::tokens::Theme::Light})
+    {
+        const auto& colours = app::tokens::palette(theme);
+        CHECK(colours.buttonSurface != colours.dialogSurface);
+        CHECK(colours.buttonSurfaceHover != colours.buttonSurface);
+        CHECK(colours.buttonSurfaceHover != colours.dialogSurface);
+    }
+}
+
 namespace
 {
     /// The log lines, kept in memory. [RQ-APP-085]

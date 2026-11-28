@@ -317,8 +317,8 @@
 <text x="416" y="401" font-size="15" font-weight="400" fill="#4F4B45">How many keygroups to add, from 1 to 97?</text>
 <rect x="416" y="417" width="120" height="20" fill="#F3EFE4" rx="3"/>
 <text x="476" y="432" font-size="15" font-weight="400" fill="#222120" text-anchor="middle">2</text>
-<rect x="744" y="453" width="120" height="28" fill="#ECE4CD" rx="3"/>
+<rect x="744" y="453" width="120" height="28" fill="#B3B0A6" rx="3"/>
 <text x="804" y="472" font-size="15" font-weight="500" fill="#222120" text-anchor="middle">Add</text>
-<rect x="616" y="453" width="120" height="28" fill="#ECE4CD" rx="3"/>
+<rect x="616" y="453" width="120" height="28" fill="#B3B0A6" rx="3"/>
 <text x="676" y="472" font-size="15" font-weight="500" fill="#222120" text-anchor="middle">Cancel</text>
 </svg>

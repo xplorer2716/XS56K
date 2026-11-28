@@ -174,3 +174,23 @@ This plan implements the tasks in the format specified below.
 - **Assignee**: AI
 - **Verification**: N/A (Tier S)
 - **Assumptions**: the old plans keep the paths of their time.
+
+### TASK-APP-081: Give the buttons a face of their own
+- **Tier**: M
+- **Status**: Done
+- **Description**: At the owner's request (2026-11-28, after a preview): `button.surface` aliases a new `colour.surface.button` (dark
+  `colour.grey.700`, light `colour.key.grey` #B3B0A6, the S5000's grey function keys) and the hovered or pressed face `button.surface.hover`
+  a new `colour.surface.buttonHover` (dark `colour.grey.600` #55565E, light `colour.ink.400`); the look-and-feel draws the hovered face from
+  it instead of the border colour; the dialogs' buttons no longer melt into the dialog.
+- **Requirement refs**: RQ-APP-105, RQ-APP-003, RQ-APP-111
+- **ADR refs**: ADR-APP-007 (DEC-APP-044, DEC-APP-046), ADR-APP-002 (DEC-APP-013)
+- **Acceptance Criteria**: *Given* each theme, *Then* a button's face differs from its dialog's and its hovered face from both; the text
+  reaches 4.5 : 1 on both faces; the mockups and the application show the new faces.
+- **Dependencies**: TASK-APP-072
+- **Assignee**: AI
+- **Verification**: `CoreTests.cpp` case written first (red at compile time: no `buttonSurfaceHover`), then passing in both themes;
+  contrast pairs `button.text` on `button.surface` and on `button.surface.hover` added, `test_generate_design.py` and the generator's check
+  pass; 10 mockups with dialogs regenerated (5 dark, 5 light); MSVC Debug build; `xs56k_app_tests` 129 cases / 1857 assertions; `ctest -R
+  app_` 9/9; the MIDI setup dialog captured in Light: Detect, Cancel and OK grey on the cream dialog. The hovered face was not seen: the
+  automation never moves the mouse.
+- **Assumptions**: a destructive button keeps its own face, hovered or not, as before.

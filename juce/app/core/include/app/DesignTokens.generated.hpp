@@ -104,6 +104,8 @@ namespace app::tokens
         std::uint32_t colourSurfacePanel;  // colour.surface.panel
         std::uint32_t colourSurfaceRecessed;  // colour.surface.recessed
         std::uint32_t colourSurfaceRaised;  // colour.surface.raised
+        std::uint32_t colourSurfaceButton;  // colour.surface.button
+        std::uint32_t colourSurfaceButtonHover;  // colour.surface.buttonHover
         std::uint32_t colourSurfaceKnob;  // colour.surface.knob
         std::uint32_t colourSurfaceGraph;  // colour.surface.graph
         std::uint32_t colourSurfaceGraphGap;  // colour.surface.graphGap
@@ -155,6 +157,7 @@ namespace app::tokens
         int menuFontWeight;  // menu.font.weight
         std::uint32_t sectionTitle;  // section.title
         std::uint32_t buttonSurface;  // button.surface
+        std::uint32_t buttonSurfaceHover;  // button.surface.hover
         std::uint32_t buttonText;  // button.text
         std::uint32_t buttonDestructiveSurface;  // button.destructive.surface
         std::uint32_t buttonDestructiveText;  // button.destructive.text
@@ -184,6 +187,8 @@ namespace app::tokens
         .colourSurfacePanel = 0xFF2A2B30,  // colour.surface.panel -> colour.grey.850
         .colourSurfaceRecessed = 0xFF202125,  // colour.surface.recessed -> colour.grey.900
         .colourSurfaceRaised = 0xFF35363C,  // colour.surface.raised -> colour.grey.800
+        .colourSurfaceButton = 0xFF45464D,  // colour.surface.button -> colour.grey.700
+        .colourSurfaceButtonHover = 0xFF55565E,  // colour.surface.buttonHover -> colour.grey.600
         .colourSurfaceKnob = 0xFF202125,  // colour.surface.knob -> colour.grey.900
         .colourSurfaceGraph = 0xFF202125,  // colour.surface.graph -> colour.grey.900
         .colourSurfaceGraphGap = 0xFF202125,  // colour.surface.graphGap -> colour.grey.900
@@ -234,7 +239,8 @@ namespace app::tokens
         .menuText = 0xFFECECEF,  // menu.text -> colour.text.menu
         .menuFontWeight = 400,  // menu.font.weight -> font.menu.weight
         .sectionTitle = 0xFFA9AAB2,  // section.title -> colour.text.section
-        .buttonSurface = 0xFF35363C,  // button.surface -> colour.surface.raised
+        .buttonSurface = 0xFF45464D,  // button.surface -> colour.surface.button
+        .buttonSurfaceHover = 0xFF55565E,  // button.surface.hover -> colour.surface.buttonHover
         .buttonText = 0xFFECECEF,  // button.text -> colour.text.primary
         .buttonDestructiveSurface = 0xFFF47A74,  // button.destructive.surface -> colour.status.destructive
         .buttonDestructiveText = 0xFF1B1C1F,  // button.destructive.text -> colour.surface.base
@@ -264,6 +270,8 @@ namespace app::tokens
         .colourSurfacePanel = 0xFFDCD8CD,  // colour.surface.panel -> colour.panel.beige
         .colourSurfaceRecessed = 0xFFF3EFE4,  // colour.surface.recessed -> colour.cream.100
         .colourSurfaceRaised = 0xFFECE4CD,  // colour.surface.raised -> colour.cream.200
+        .colourSurfaceButton = 0xFFB3B0A6,  // colour.surface.button -> colour.key.grey
+        .colourSurfaceButtonHover = 0xFFA29D92,  // colour.surface.buttonHover -> colour.ink.400
         .colourSurfaceKnob = 0xFFECE4CD,  // colour.surface.knob -> colour.cream.200
         .colourSurfaceGraph = 0xFF3E4A86,  // colour.surface.graph -> colour.graph.blue
         .colourSurfaceGraphGap = 0xFF343E73,  // colour.surface.graphGap -> colour.graph.gap
@@ -314,7 +322,8 @@ namespace app::tokens
         .menuText = 0xFF8A2431,  // menu.text -> colour.text.menu
         .menuFontWeight = 500,  // menu.font.weight -> font.menu.weight
         .sectionTitle = 0xFF8A2431,  // section.title -> colour.text.section
-        .buttonSurface = 0xFFECE4CD,  // button.surface -> colour.surface.raised
+        .buttonSurface = 0xFFB3B0A6,  // button.surface -> colour.surface.button
+        .buttonSurfaceHover = 0xFFA29D92,  // button.surface.hover -> colour.surface.buttonHover
         .buttonText = 0xFF222120,  // button.text -> colour.text.primary
         .buttonDestructiveSurface = 0xFF7A1A20,  // button.destructive.surface -> colour.status.destructive
         .buttonDestructiveText = 0xFFB8B3A7,  // button.destructive.text -> colour.surface.base
