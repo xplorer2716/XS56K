@@ -26,6 +26,7 @@ namespace app
         constexpr const char* CONNECTING_LABEL = "Connecting to the sampler";
         constexpr const char* DISCONNECTING_LABEL = "Disconnecting from the sampler";
         constexpr const char* QUITTING_LABEL = "Closing the connection before quitting";
+        constexpr const char* DETECTING_LABEL = "Detecting the sampler";  // [RQ-APP-117]
         constexpr const char* UNKNOWN_MODEL = "unknown model";
         constexpr const char* UNKNOWN_VERSION = "unknown";
 
@@ -163,6 +164,18 @@ namespace app
         disconnect();
         run<bool>(QUITTING_LABEL, [] { return mcp::Outcome<bool>::success(true); },
                   [mayQuit = std::move(mayQuit)](const bool&) { mayQuit(); });
+    }
+
+    // [RQ-APP-113, RQ-APP-115, RQ-APP-117, ADR-APP-008 (DEC-APP-052), TASK-APP-077]
+    bool Controller::detectSampler(std::function<void(const akm::DetectionResult&)> onDone, akm::DetectionOptions options)
+    {
+        // Only while no session holds the ports; after a disconnection, the worker releases them before it detects (its jobs run in order).
+        if (!canConnect())
+            return false;
+        run<akm::DetectionResult>(
+            DETECTING_LABEL, [&backend = _backend, options] { return mcp::Outcome<akm::DetectionResult>::success(akm::findSamplers(backend, options)); },
+            std::move(onDone));
+        return true;
     }
 
     void Controller::releaseGateway(ConnectionStatus after)

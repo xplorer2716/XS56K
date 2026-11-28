@@ -31,6 +31,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include "app/SamplerWorker.hpp"
 #include "app/UiDispatcher.hpp"
 #include "app/UserPrompts.hpp"
+#include "akm/SamplerDetection.hpp"
 #include "common/midi/MidiPorts.hpp"
 #include "mcp/SamplerGateway.hpp"
 
@@ -133,6 +134,11 @@ namespace app
         /// Disconnects, then calls `mayQuit` on the UI thread once the session is closed and the ports released; the UI thread is never
         /// blocked meanwhile. [RQ-APP-021]
         void quit(std::function<void()> mayQuit);
+
+        /// Detects the sampler's ports on the worker (the Query on each output, every input listened to) and gives what was found to
+        /// `onDone` on the UI thread; stores nothing. While connected or connecting it sends nothing and answers false. [RQ-APP-113,
+        /// RQ-APP-115, ADR-APP-008 (DEC-APP-052)]
+        bool detectSampler(std::function<void(const akm::DetectionResult&)> onDone, akm::DetectionOptions options = {});
 
         /// True when the worker has nothing left to run and every result has been handed to the UI dispatcher.
         [[nodiscard]] bool idle() const;

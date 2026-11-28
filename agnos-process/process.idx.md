@@ -819,12 +819,12 @@ TASK-APP-072|105-127|Done|Draw the views from the palette in use
 TASK-APP-073|128-150|Done|Add the View menu
 TASK-APP-074|151-162|Not Started|Capture both themes on the running application
 @agnos-process/3.plan/PLAN-APP-010-sampler-port-detection.md
-PLAN-APP-010|1-101||Editor Application — Sampler Port Detection
+PLAN-APP-010|1-105||Editor Application — Sampler Port Detection
 TASK-APP-075|26-39|Done|Write the requirements, ADR and plan of the port detection
 TASK-APP-076|40-61|Done|Find the samplers on every port pair
-TASK-APP-077|62-75|Not Started|Run the detection in the core
-TASK-APP-078|76-89|Not Started|Add the Detect button to the MIDI setup dialog
-TASK-APP-079|90-101|Not Started|Run the detection on the real S5000
+TASK-APP-077|62-79|Done|Run the detection in the core
+TASK-APP-078|80-93|Not Started|Add the Detect button to the MIDI setup dialog
+TASK-APP-079|94-105|Not Started|Run the detection on the real S5000
 @agnos-process/3.plan/PLAN-BLD-001-reproduce-xplorer-build-system.md
 PLAN-BLD-001|1-177||Reproduce XplorerEditor's Build System in XS56K
 TASK-BLD-001|23-39|Done|Add the JUCE CMake build foundation

@@ -61,7 +61,7 @@ This plan implements the tasks in the format specified below.
 
 ### TASK-APP-077: Run the detection in the core
 - **Tier**: M
-- **Status**: Not Started
+- **Status**: Done
 - **Description**: `Controller::detectSampler(onDone)`: on the worker, busy "Detecting the sampler", refused unless disconnected or failed.
 - **Requirement refs**: RQ-APP-113, RQ-APP-115, RQ-APP-117
 - **ADR refs**: ADR-APP-008 (DEC-APP-052), ADR-APP-001 (DEC-APP-003)
@@ -70,8 +70,12 @@ This plan implements the tasks in the format specified below.
   nothing is sent and the callback is not called.
 - **Dependencies**: TASK-APP-076
 - **Assignee**: AI
-- **Verification**:
-- **Assumptions**:
+- **Verification**: `juce/tests/app/DetectionTests.cpp` (2 cases written first, red at compile time: no `Controller::detectSampler`):
+  disconnected: busy "Detecting the sampler", the first sighting (OUT A, IN A, 0) on the UI dispatcher, settings empty, still disconnected,
+  not busy after; connected: false, no port event, no callback — `[detection]` 2 cases / 15 assertions; `xs56k_app_tests` 126 cases / 1837
+  assertions; `ctest -R no_juce` 3/3; tidy: `Controller.cpp` 1 finding, in `connect()` (`bugprone-exception-escape`, before this task).
+- **Assumptions**: the test bus reaches the sampler from every pair, so the first pair found is OUT A → IN A, not OUT B → IN A as the
+  criterion wrote (the pair choice is `findSamplers`' tests, TASK-APP-076); the window is a parameter of the call (`DetectionOptions`).
 
 ### TASK-APP-078: Add the Detect button to the MIDI setup dialog
 - **Tier**: M
