@@ -80,12 +80,12 @@ This plan implements the tasks in the format specified below.
   the 24 committed dark mockups untouched (bytes equal); 24 light mockups in `documents/mockups/light/`; `ctest -R "mockups|design"` 5/5 with
   the new `app_light_mockups_are_up_to_date`; a light capture of the envelopes tab matches the owner's retouched "facade" mockup.
 - **Assumptions**: the trial previews were never committed: removing `documents/mockups/S5000/mockup/` touches no tracked file; the 25 photos
-  of `documents/mockups/S5000/` stay untracked, left to the owner (about 50 MB); the token-name literals Sonar counts in
+  of `documents/mockups/S5000/` stay untracked, left to the owner (about 19 MB); the token-name literals Sonar counts in
   `generate_mockups.py` (`font.value.size` 20 times...) are the file's existing style, left as they are.
 
 ### TASK-APP-071: Keep the display choices in the core
 - **Tier**: M
-- **Status**: Not Started
+- **Status**: Done
 - **Description**: `app::DisplaySettings` (theme, scale, full screen) over `AppSettings`, with defaults and the largest scale that fits a screen.
 - **Requirement refs**: RQ-APP-109, RQ-APP-110
 - **ADR refs**: ADR-APP-007 (DEC-APP-047), ADR-APP-001 (DEC-APP-009)
@@ -94,8 +94,13 @@ This plan implements the tasks in the format specified below.
   not fit and 1.5 is the largest scale.
 - **Dependencies**: TASK-APP-068
 - **Assignee**: AI
-- **Verification**:
-- **Assumptions**:
+- **Verification**: `juce/tests/app/DisplaySettingsTests.cpp` (6 cases written first, red at compile time: no `app/DisplaySettings.hpp`):
+  defaults Dark / 1x / off; Light, 1.5x, full screen written as `light`, `1.5`, `ON` and read back; `blue`, `3`, `maybe` give the defaults;
+  an index not offered changes nothing; 1920 × 1080: 1x and 1.5x fit, 2x not, largest 1.5x (3840 × 2160: 2x; 800 × 600: 1x); 2x kept fitted
+  to 1920 × 1080 uses 1.5x and keeps `2` in the settings — `[display]` 6 cases / 24 assertions; `xs56k_app_tests` 124 cases / 1822
+  assertions; `ctest -R "no_juce|visual_literal"` 5/5; tidy: 1 source, 0 finding (MSVC Debug).
+- **Assumptions**: the size is chosen by its index in `DISPLAY_SCALES` (no float comparison); a size that does not fit is replaced in use
+  only, the kept one stays for a larger screen; `ScreenArea` is in the interface's pixels at 1x.
 
 ### TASK-APP-072: Draw the views from the palette in use
 - **Tier**: L

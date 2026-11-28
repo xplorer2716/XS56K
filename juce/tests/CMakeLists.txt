@@ -259,6 +259,7 @@ add_executable(xs56k_app_tests
     app/BrowserTests.cpp
     app/ConnectionTests.cpp
     app/CoreTests.cpp
+    app/DisplaySettingsTests.cpp
     app/EditorLayoutTests.cpp
     app/EditTests.cpp
     app/MemoryCommandTests.cpp
