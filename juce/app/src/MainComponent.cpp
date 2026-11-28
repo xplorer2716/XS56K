@@ -47,6 +47,7 @@ namespace app::ui
         {
             APPLICATION_MENU,
             FILE_MENU,
+            VIEW_MENU,
             SAMPLER_MENU,
             MIDI_MENU,
         };
@@ -58,9 +59,33 @@ namespace app::ui
             DISCONNECT_ITEM,
             MIDI_SETUP_ITEM,
             SAVE_ITEM,
+            FULL_SCREEN_ITEM,
+            THEME_FIRST_ITEM = 100,  // + the theme's place in tokens::kThemeKeys [RQ-APP-106, DEC-APP-049]
+            SIZE_FIRST_ITEM = 200,   // + the size's place in DISPLAY_SCALES [RQ-APP-107, DEC-APP-049]
         };
 
-        const juce::StringArray MENU_NAMES{"XS56K", "File", "Sampler", "MIDI"};
+        const juce::StringArray MENU_NAMES{"XS56K", "File", "View", "Sampler", "MIDI"};
+        constexpr const char* THEME_SECTION = "Theme";
+        constexpr const char* SIZE_SECTION = "Size";
+        constexpr const char* FULL_SCREEN_TEXT = "Full screen";
+        constexpr const char* SIZE_SUFFIX = "x";
+        constexpr int SIZE_DECIMALS = 1;
+        const juce::KeyPress FULL_SCREEN_KEY{juce::KeyPress::F11Key};  // [RQ-APP-108]
+        const juce::KeyPress LEAVE_FULL_SCREEN_KEY{juce::KeyPress::escapeKey};
+
+        /// A theme's name in the View menu: its key, capitalised ("dark" -> "Dark").
+        juce::String themeName(std::size_t index)
+        {
+            const juce::String key{std::string(tokens::kThemeKeys[index])};
+            return key.substring(0, 1).toUpperCase() + key.substring(1);
+        }
+
+        /// A size's name in the View menu: "1x", "1.5x", "2x".
+        juce::String sizeName(float scale)
+        {
+            const bool whole = juce::approximatelyEqual(scale, std::round(scale));
+            return (whole ? juce::String(juce::roundToInt(scale)) : juce::String(scale, SIZE_DECIMALS)) + SIZE_SUFFIX;
+        }
         constexpr const char* SAVE_TEXT = "Save";
         constexpr const char* SAVE_TITLE = "Save to disk";
         constexpr const char* ROOT_NAME = "(root)";
@@ -191,8 +216,9 @@ namespace app::ui
 
     MainComponent::MainComponent(LookAndFeel& lookAndFeel, Model& model, Controller& controller, FileBrowser& browser,
                                  MemoryController& memory, EditController& editor, SaveController& save, AppSettings& settings,
-                                 common::midi::MidiBackend& backend)
-        : _lookAndFeel(lookAndFeel), _model(model), _controller(controller), _save(save), _settings(settings), _backend(backend), _menuBar(this),
+                                 DisplaySettings& display, common::midi::MidiBackend& backend)
+        : _lookAndFeel(lookAndFeel), _model(model), _controller(controller), _save(save), _settings(settings), _display(display), _backend(backend),
+          _menuBar(this),
           _browser(lookAndFeel, BROWSER_TITLE, false), _browserView(lookAndFeel, model, browser), _memory(lookAndFeel, MEMORY_TITLE, false), _memoryView(lookAndFeel, model, memory), _editor(lookAndFeel, EDITOR_TITLE, true),
           _editView(lookAndFeel, model, editor, memory),
           _status(lookAndFeel), _columnBar(&_columns, BAR_ITEM, true), _rowBar(&_rows, BAR_ITEM, false)
@@ -295,6 +321,8 @@ namespace app::ui
                 menu.addItem(std::move(save));
                 break;
             }
+            case VIEW_MENU:
+                return viewMenu();
             case SAMPLER_MENU:
                 // "Connect" only while disconnected, "Disconnect" only while connected or connecting. [RQ-APP-007]
                 if (_controller.canConnect())
@@ -311,10 +339,79 @@ namespace app::ui
         return menu;
     }
 
+    juce::PopupMenu MainComponent::viewMenu() const
+    {
+        // The theme and the size in use ticked; a size whose window minimum does not fit the screen disabled. [RQ-APP-106, RQ-APP-107,
+        // RQ-APP-108, RQ-APP-110, ADR-APP-007 (DEC-APP-049), TASK-APP-073]
+        juce::PopupMenu menu;
+        menu.addSectionHeader(THEME_SECTION);
+        for (std::size_t index = 0; index < tokens::kThemeKeys.size(); ++index)
+            menu.addItem(THEME_FIRST_ITEM + static_cast<int>(index), themeName(index), true,
+                         _display.theme() == static_cast<tokens::Theme>(index));
+        menu.addSectionHeader(SIZE_SECTION);
+        const ScreenArea screen = screenAreaAtOneX(this);
+        for (std::size_t index = 0; index < DISPLAY_SCALES.size(); ++index)
+            menu.addItem(SIZE_FIRST_ITEM + static_cast<int>(index), sizeName(DISPLAY_SCALES[index]), scaleFits(DISPLAY_SCALES[index], screen),
+                         _display.scaleIndex() == index);
+        menu.addSeparator();
+        juce::PopupMenu::Item fullScreen(FULL_SCREEN_TEXT);
+        fullScreen.setID(FULL_SCREEN_ITEM);
+        fullScreen.setTicked(_display.fullScreen());
+        fullScreen.shortcutKeyDescription = FULL_SCREEN_KEY.getTextDescriptionWithIcons();
+        menu.addItem(std::move(fullScreen));
+        return menu;
+    }
+
+    void MainComponent::chooseTheme(tokens::Theme theme)
+    {
+        // Every window, menu and tooltip drawn at once in the theme; nothing is sent to the sampler. [RQ-APP-106, DEC-APP-046, TASK-APP-073]
+        _display.setTheme(theme);
+        _lookAndFeel.setTheme(theme);
+        if (auto* window = findParentComponentOfClass<juce::ResizableWindow>(); window != nullptr)
+            window->setBackgroundColour(colourOf(currentPalette().colourSurfaceBase));
+        getTopLevelComponent()->sendLookAndFeelChange();
+    }
+
+    void MainComponent::chooseSize(std::size_t index)
+    {
+        // The whole interface at the size, the window kept within the screen. [RQ-APP-107, DEC-APP-048, TASK-APP-073]
+        if (!scaleFits(DISPLAY_SCALES[index], screenAreaAtOneX(this)))
+            return;
+        auto& desktop = juce::Desktop::getInstance();
+        auto* window = getTopLevelComponent();
+        const bool fullScreen = _display.fullScreen();
+        if (fullScreen)
+            desktop.setKioskModeComponent(nullptr, false);  // entered again at the new size, over the whole screen
+        auto bounds = window->getBounds();
+        _display.setScaleIndex(index);
+        desktop.setGlobalScaleFactor(_display.scale());
+        if (const auto* screen = desktop.getDisplays().getDisplayForRect(window->getScreenBounds()); screen != nullptr)
+            bounds = bounds.constrainedWithin(screen->userBounds.toNearestInt());
+        // The same logical bounds are not applied again by JUCE: the native window would keep its pixels and cut the larger interface.
+        window->setBounds(bounds.withWidth(bounds.getWidth() + 1));
+        window->setBounds(bounds);
+        if (fullScreen)
+            desktop.setKioskModeComponent(window, false);
+    }
+
+    void MainComponent::setFullScreen(bool on)
+    {
+        // The whole screen, the size and the menu bar kept; leaving it brings the window back where it was. [RQ-APP-108, DEC-APP-048]
+        _display.setFullScreen(on);
+        juce::Desktop::getInstance().setKioskModeComponent(on ? getTopLevelComponent() : nullptr, false);
+    }
+
     void MainComponent::menuItemSelected(int menuItemID, int)
     {
+        if (menuItemID >= THEME_FIRST_ITEM && menuItemID < THEME_FIRST_ITEM + static_cast<int>(tokens::kThemeKeys.size()))
+            chooseTheme(static_cast<tokens::Theme>(menuItemID - THEME_FIRST_ITEM));
+        if (menuItemID >= SIZE_FIRST_ITEM && menuItemID < SIZE_FIRST_ITEM + static_cast<int>(DISPLAY_SCALES.size()))
+            chooseSize(static_cast<std::size_t>(menuItemID - SIZE_FIRST_ITEM));
         switch (menuItemID)
         {
+            case FULL_SCREEN_ITEM:
+                setFullScreen(!_display.fullScreen());
+                break;
             case QUIT_ITEM:
                 juce::JUCEApplication::getInstance()->systemRequestedQuit();
                 break;
@@ -358,10 +455,30 @@ namespace app::ui
 
     bool MainComponent::keyPressed(const juce::KeyPress& key)
     {
+        // F11 toggles full screen, Escape leaves it. [RQ-APP-108, TASK-APP-073]
+        if (key == FULL_SCREEN_KEY || (key == LEAVE_FULL_SCREEN_KEY && _display.fullScreen()))
+        {
+            setFullScreen(key == FULL_SCREEN_KEY && !_display.fullScreen());
+            menuItemsChanged();
+            return true;
+        }
         if (key != SAVE_KEY)
             return false;
         openSave(std::nullopt);
         return true;
+    }
+
+    ScreenArea screenAreaAtOneX(const juce::Component* near)
+    {
+        // The usable area of the screen the window is on (the main one before it is shown), in the interface's pixels at 1x: JUCE gives it
+        // divided by the global scale. [RQ-APP-110, DEC-APP-047]
+        const auto& displays = juce::Desktop::getInstance().getDisplays();
+        const auto* screen = near != nullptr && near->isShowing() ? displays.getDisplayForRect(near->getScreenBounds()) : displays.getPrimaryDisplay();
+        if (screen == nullptr)
+            return {};
+        const float scale = juce::Desktop::getInstance().getGlobalScaleFactor();
+        return {juce::roundToInt(static_cast<float>(screen->userBounds.getWidth()) * scale),
+                juce::roundToInt(static_cast<float>(screen->userBounds.getHeight()) * scale)};
     }
 
     void MainComponent::openSave(const std::optional<MemoryItem>& item)

@@ -27,6 +27,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include "MainComponent.hpp"
 #include "app/Controller.hpp"
 #include "app/DesignTokens.generated.hpp"
+#include "app/DisplaySettings.hpp"
 #include "app/EditController.hpp"
 #include "app/FileBrowser.hpp"
 #include "app/MemoryController.hpp"
@@ -52,6 +53,14 @@ namespace
         }
 
         void closeButtonPressed() override { juce::JUCEApplication::getInstance()->systemRequestedQuit(); }
+
+        /// A key that no component with the focus took reaches the window: its content's shortcuts (F11, Escape, Ctrl+S) still apply.
+        /// [RQ-APP-108, TASK-APP-073]
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            auto* content = getContentComponent();
+            return content != nullptr && content->keyPressed(key);
+        }
     };
 
     /// What the application is made of, in the order it is built; destroyed in the reverse order, the window first and the MIDI backend
@@ -60,13 +69,22 @@ namespace
     {
         Application()
         {
+            // The display choices kept are applied before the window is built: its views take the theme's colours, its size the scale that
+            // fits the screen; full screen once it is shown. [RQ-APP-109, RQ-APP-110, ADR-APP-007 (DEC-APP-047, DEC-APP-048), TASK-APP-073]
+            lookAndFeel.setTheme(display.theme());
             juce::LookAndFeel::setDefaultLookAndFeel(&lookAndFeel);
-            window = std::make_unique<MainWindow>(
-                JUCE_APPLICATION_NAME_STRING, std::make_unique<app::ui::MainComponent>(lookAndFeel, model, controller, browser, memory, editor, save, settings, backend));
+            display.fitTo(app::ui::screenAreaAtOneX(nullptr));
+            juce::Desktop::getInstance().setGlobalScaleFactor(display.scale());
+            window = std::make_unique<MainWindow>(JUCE_APPLICATION_NAME_STRING,
+                                                  std::make_unique<app::ui::MainComponent>(lookAndFeel, model, controller, browser, memory, editor,
+                                                                                           save, settings, display, backend));
+            if (display.fullScreen())
+                juce::Desktop::getInstance().setKioskModeComponent(window.get(), false);
         }
 
         ~Application()
         {
+            juce::Desktop::getInstance().setKioskModeComponent(nullptr, false);
             window = nullptr;
             juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
         }
@@ -75,6 +93,7 @@ namespace
         app::ui::LookAndFeel lookAndFeel;
         common::midi::JuceMidiBackend backend;
         app::ui::PropertiesSettings settings;
+        app::DisplaySettings display{settings};  // the theme, the size, full screen [RQ-APP-109, TASK-APP-073]
         app::ui::MessageThreadDispatcher dispatcher;
         app::ui::DialogPrompts prompts{lookAndFeel};
         app::Model model;

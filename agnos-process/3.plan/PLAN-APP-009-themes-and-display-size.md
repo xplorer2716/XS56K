@@ -127,7 +127,7 @@ This plan implements the tasks in the format specified below.
 
 ### TASK-APP-073: Add the View menu
 - **Tier**: M
-- **Status**: Not Started
+- **Status**: Done
 - **Description**: The View menu (DEC-APP-049); the theme and the scale applied through the look-and-feel and `Desktop`; full screen by kiosk
   mode, F11, Escape; the choices applied at start.
 - **Requirement refs**: RQ-APP-106, RQ-APP-107, RQ-APP-108, RQ-APP-109, RQ-APP-110
@@ -136,8 +136,17 @@ This plan implements the tasks in the format specified below.
   over the whole screen; *When* it is started again, *Then* it opens so.
 - **Dependencies**: TASK-APP-071, TASK-APP-072
 - **Assignee**: AI
-- **Verification**:
-- **Assumptions**:
+- **Verification**: on the application started disconnected (MSVC Debug, screen 2560 × 1440), through `juce/tools/uia.ps1`: the menu bar
+  reads XS56K, File, View, Sampler, MIDI; View lists Theme (Dark, Light), Size (1x, 1.5x, 2x), Full screen; View > Light redraws every area
+  at once (beige, burgundy menu bar and area titles); 1.5x: window 1040 × 719 → 1552 × 1059, back to 1x and to 1.5x at run time; 2x:
+  2064 × 1399; quit and start again: opens in Light at 1.5x (settings `display.theme` = `light`, `display.scale` = `1.5`); F11: 2560 × 1440,
+  the interface at 1.5x and the menu bar reachable, `display.fullScreen` = `ON`; Escape: back to 1552 × 1059, `OFF`; View > Full screen in
+  and out alike; the owner's settings left at Dark, 1x, no full screen; `xs56k_app_tests` 124 cases / 1822 assertions, `ctest -R app_` 9/9;
+  tidy: `MainComponent.cpp`, `Main.cpp` 0 finding.
+- **Assumptions**: the window forwards to its content the keys no focused component took (without it F11 and Ctrl+S did nothing while no
+  area had the focus); a size change re-applies the window's bounds (JUCE keeps the native size when the logical bounds do not change) and
+  enters full screen again at the new size; a disabled size was checked by the core's tests only (2x fits this 1440-pixel-high screen);
+  the graphs' pixels and the cream knobs were not seen live: they need an item shown, so the sampler connected (TASK-APP-074).
 
 ### TASK-APP-074: Capture both themes on the running application
 - **Tier**: S

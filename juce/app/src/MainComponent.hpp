@@ -26,6 +26,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include "StatusBar.hpp"
 #include "app/AppSettings.hpp"
 #include "app/Controller.hpp"
+#include "app/DisplaySettings.hpp"
 #include "app/EditController.hpp"
 #include "app/FileBrowser.hpp"
 #include "app/MemoryController.hpp"
@@ -76,7 +77,7 @@ namespace app::ui
     public:
         MainComponent(LookAndFeel& lookAndFeel, Model& model, Controller& controller, FileBrowser& browser, MemoryController& memory,
                       EditController& editor, SaveController& save,
-                      AppSettings& settings, common::midi::MidiBackend& backend);
+                      AppSettings& settings, DisplaySettings& display, common::midi::MidiBackend& backend);
         ~MainComponent() override;
 
         void resized() override;
@@ -94,12 +95,18 @@ namespace app::ui
         /// Opens the save dialog on `item` (the save controller's proposal when none), or shows why nothing can be saved. [RQ-APP-043,
         /// RQ-APP-047, TASK-APP-060]
         void openSave(const std::optional<MemoryItem>& item);
+        /// The View menu: the themes, the sizes and full screen. [RQ-APP-106, RQ-APP-107, RQ-APP-108, ADR-APP-007 (DEC-APP-049)]
+        [[nodiscard]] juce::PopupMenu viewMenu() const;
+        void chooseTheme(tokens::Theme theme);
+        void chooseSize(std::size_t index);
+        void setFullScreen(bool on);
 
         LookAndFeel& _lookAndFeel;
         Model& _model;
         Controller& _controller;
         SaveController& _save;
         AppSettings& _settings;
+        DisplaySettings& _display;
         common::midi::MidiBackend& _backend;
         juce::MenuBarComponent _menuBar;
         AreaPanel _browser;
@@ -116,4 +123,8 @@ namespace app::ui
         juce::StretchableLayoutResizerBar _columnBar;
         juce::StretchableLayoutResizerBar _rowBar;
     };
+
+    /// The usable area of the screen `near` is on (the main screen when it is not shown), in the interface's pixels at 1x. [RQ-APP-110,
+    /// ADR-APP-007 (DEC-APP-047)]
+    [[nodiscard]] ScreenArea screenAreaAtOneX(const juce::Component* near);
 }
